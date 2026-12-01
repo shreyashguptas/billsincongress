@@ -53,3 +53,15 @@ export function filterSignature(f: BillsFilterValues): string {
     effectiveSort(f),
   ].join('|');
 }
+
+/**
+ * React key for the list on /bills: the filters the server applied and the
+ * page. A page link is a router navigation, which keeps `BillsClient` mounted
+ * with `useState` ignoring the new `initialBills` and `initialPage`, so the URL
+ * moved to page 2 while page 1 stayed on screen. The filter signature has no
+ * page in it, so the list's own URL check saw no change either. A new key
+ * mounts the list fresh from the page the server rendered.
+ */
+export function billsListKey(f: BillsFilterValues, page: number): string {
+  return `${filterSignature(f)}|${page}`;
+}
