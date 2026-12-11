@@ -7,6 +7,22 @@ import { Button } from '@/components/ui/button';
 import { analytics } from '@/lib/analytics';
 
 /**
+ * The bill page's three starter questions, shared by the closing band and the
+ * experiment's top block so both arms of `bill-page-ask-top` ask the same
+ * questions. `noun` rather than a hardcoded "bill": on an H.Res. page the
+ * heading above already reads "resolution", and a starter that asks about
+ * "this bill" both contradicts it and puts the wrong word into the question
+ * the reader sends.
+ */
+export function billStarters(noun: string): string[] {
+  return [
+    `What does this ${noun} actually do?`,
+    'Where does it stand right now, and what happens next?',
+    'Who wrote it, and what else have they introduced?',
+  ];
+}
+
+/**
  * The bill page's ask affordance (spec §6.4): the "Ask the record" band's
  * contents — the invitation and one ink button on the left, the starter
  * questions as pills on the right.
@@ -31,14 +47,7 @@ export function AskAboutBill({
 }) {
   const { ask, setOpen, busy } = useAnswers();
 
-  // `noun` rather than a hardcoded "bill": on an H.Res. page the heading above
-  // already reads "resolution", and a starter that asks about "this bill" both
-  // contradicts it and puts the wrong word into the question the reader sends.
-  const starters = [
-    `What does this ${noun} actually do?`,
-    'Where does it stand right now, and what happens next?',
-    'Who wrote it, and what else have they introduced?',
-  ];
+  const starters = billStarters(noun);
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_520px] lg:items-center lg:gap-16">
@@ -96,7 +105,7 @@ export function AskAboutBill({
  */
 export function AskSummaryChip({ noun, className }: { noun: string; className?: string }) {
   const { ask, busy } = useAnswers();
-  const q = `What does this ${noun} actually do?`;
+  const q = billStarters(noun)[0];
   return (
     <div className={className}>
       <p className="label-eyebrow">Still unclear?</p>
@@ -139,11 +148,7 @@ export function AskBillTop({ noun }: { noun: string }) {
   useEffect(() => analytics.billAskTopArm(setArm), []);
   if (arm !== 'test') return null;
 
-  const starters = [
-    `What does this ${noun} actually do?`,
-    'Where does it stand right now, and what happens next?',
-    'Who wrote it, and what else have they introduced?',
-  ];
+  const starters = billStarters(noun);
   return (
     <div className="mt-6 border-t border-line pt-4">
       <h2 className="label-eyebrow">Ask about this {noun}</h2>
