@@ -415,7 +415,7 @@ emits `list`.
 | `answer_history_thread_resumed` | Signed-in reader reopened a past conversation | `thread_id`, `age_days`, `message_count` | `components/answers/history-list.tsx` |
 | `answer_thread_deleted` | Reader deleted one conversation or all of them | `scope: "one" \| "all"`, `thread_count` | `components/answers/history-list.tsx` |
 | `answer_anon_thread_saved` | A signed-out conversation was kept after signing in | `turn_count` | `components/answers/answer-provider.tsx` |
-| `answer_starter_clicked` | A generated starter or chart question was used. Since 2026-09-24 the three home masthead starters open the page that answers them instead of asking, so `answer_question_submitted` with `source: "starter"` on `home` drops from that date by design | `surface: "home" \| "filtered" \| "bill" \| "bill_summary"` (`bill_summary`: the pill beside a bill's summary, since 2026-11-04; `bill`: the closing band), `starter_text`; home masthead only: `action: "ask" \| "open_page"`, and `destination` (path) when `open_page` | `components/answers/hero-ask.tsx`, `components/answers/ask-about.tsx` (also every home chart's "Ask about this"), `components/answers/scope-ask-bar.tsx`, `components/bills/ask-about-bill.tsx` (`AskAboutBill`, `AskSummaryChip`) |
+| `answer_starter_clicked` | A generated starter or chart question was used. Since 2026-09-24 the three home masthead starters open the page that answers them instead of asking, so `answer_question_submitted` with `source: "starter"` on `home` drops from that date by design | `surface: "home" \| "filtered" \| "bill" \| "bill_summary" \| "bill_top"` (`bill_summary`: the pill beside a bill's summary, since 2026-11-04; `bill`: the closing band; `bill_top`: the starters under In short, shown only to the test arm of the `bill-page-ask-top` experiment, from 2026-12), `starter_text`; home masthead only: `action: "ask" \| "open_page"`, and `destination` (path) when `open_page` | `components/answers/hero-ask.tsx`, `components/answers/ask-about.tsx` (also every home chart's "Ask about this"), `components/answers/scope-ask-bar.tsx`, `components/bills/ask-about-bill.tsx` (`AskAboutBill`, `AskSummaryChip`, `AskBillTop`) |
 | `answer_web_search_used` | The answer fell back to the open web and at least one result survived the other-bill filter (`convex/catalog/webResults.ts`, from 2026-10-09) | `surface`, `reason`, `result_count` (results shown, after the filter), `engine` — who ran the search, as the server reports it on `done` since 2026-10-22: `'anthropic'` (Claude's web search, the default) or `'exa'` (its fallback through OpenRouter); `'unknown'` from a server older than the page. Before 2026-10-22 it was always the literal `'exa'` | `components/answers/answer-provider.tsx` |
 | `answer_rated` | Reader answered "Was this answer right?" under a finished answer. Once per answer; a clarifying question gets no check. Added 30 Sep 2026 | `surface` (where the question was asked), `verdict: "right" \| "wrong"`, `answer_id`, `question_number`, `answer_length`, `db_source_count`, `web_source_count`, `chat_id` (signed-in threads only), `$ai_trace_id` — the rated answer's AI trace, which holds everything the model was given (absent for an answer restored after a refresh). **`wrong` only:** `question`, `previous_question` (follow-ups only), `answer` — the text the reader saw, up to 8,000 characters, `answer_clipped`, `sources` — the cited handles. Built and tested in `lib/answer-rating.ts` | `components/answers/answer-check.tsx` via `components/answers/answer-provider.tsx` |
 
@@ -578,6 +578,18 @@ on, and a prompt experiment's cost, latency and evaluation metrics are scoped by
 `analytics.answerPromptAssignment()` reads its flag with `getFeatureFlagResult`, which
 records PostHog's own `$feature_flag_called` exposure event, and the question request carries
 `prompt: { name, version }` to the server. With no experiment running nothing is read or sent.
+
+**Bill-page ask experiment (`bill-page-ask-top`).** No event of ours either: a PostHog
+experiment on flag `bill-page-ask-top` (variants `control` and `test`, 50/50, set up 2026-12-11)
+tests whether showing a bill page's three starter questions under In short, rather than only at
+the foot, keeps readers longer. `analytics.billAskTopArm()` reads the flag with `getFeatureFlag`,
+which records `$feature_flag_called`, but only when the flags arrive within 1.5 s of the page
+mounting, in either arm alike; a slower load reads nothing and the reader is not in the
+experiment, so the block never drops into a page already being read. Clicks in the test arm send
+`answer_starter_clicked` with `surface: "bill_top"`. Primary metric: an exposed reader asks a
+question (`answer_question_submitted`); secondary: a second pageview and session length;
+guardrail: `$web_vitals` CLS on bill pages. When it ends, keep the winner and delete the flag
+read, the `bill_top` arm if it loses, and this paragraph's experiment wording.
 
 **Evaluations.** PostHog writes one `$ai_evaluation` event per trace each evaluation scores
 (its own event, not ours): "Answer uses internal jargon", "Answer shows raw tags" and "Answer

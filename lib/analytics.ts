@@ -143,6 +143,43 @@ export const analytics = {
   },
 
   /**
+   * The arm of the bill-page "ask at the top" experiment (PostHog experiment on
+   * flag `bill-page-ask-top`, 50/50, from 2026-12): `'test'` shows three starter
+   * questions under In short, `'control'` is the page as it was. Calls back once
+   * per mount. Only a reader whose flags arrive within ASK_TOP_WAIT_MS is put in
+   * the experiment, and only then is the flag read, which records the
+   * `$feature_flag_called` exposure the experiment counts. A slower load calls
+   * back with null and records nothing, in either arm alike, so the block never
+   * drops into a page the reader is already reading. Returns a cleanup.
+   */
+  billAskTopArm(onArm: (arm: 'test' | 'control' | null) => void): () => void {
+    const FLAG = 'bill-page-ask-top';
+    const ASK_TOP_WAIT_MS = 1500;
+    if (!ready()) {
+      onArm(null);
+      return () => {};
+    }
+    let done = false;
+    const settle = (arm: 'test' | 'control' | null) => {
+      if (done) return;
+      done = true;
+      onArm(arm);
+    };
+    const timer = setTimeout(() => settle(null), ASK_TOP_WAIT_MS);
+    const unsubscribe = posthog.onFeatureFlags(() => {
+      if (done) return;
+      clearTimeout(timer);
+      const value = posthog.getFeatureFlag(FLAG);
+      settle(value === 'test' ? 'test' : value === 'control' ? 'control' : null);
+    });
+    return () => {
+      done = true;
+      clearTimeout(timer);
+      unsubscribe?.();
+    };
+  },
+
+  /**
    * Headers that let server-side captures attach to the same person/session.
    * Spread into fetch() headers for API calls whose routes capture events or
    * write PostHog log lines (`/api/answer` → convex/posthogLogs.ts).
