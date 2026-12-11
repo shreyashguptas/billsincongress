@@ -602,9 +602,10 @@ three newest other bills of the Congress) and "More on <topic>" (three of the to
 acted on), each with an "All …" link, and makes the sponsor's name and the topic tag in the page
 header links. "Keep reading" at the foot is unchanged for everyone. Both experiments read their
 flag through `analytics.experimentArm(flag, onArm)`, with the same 1.5 s rule as above. Clicks
-send `bill_what_next_clicked`. Primary metric: an exposed reader opens another page
-(`$pageview` after exposure). Secondary: time on pages per reader (as above), any
-`bill_what_next_clicked`, and the p90 CLS guardrail on bill pages. When it ends, keep the winner
+send `bill_what_next_clicked`. Experiment 711440 in PostHog. Primary metric: an exposed reader
+opens another page (`$pageview` after exposure). Secondary: time on pages per reader (as above)
+and the p90 CLS guardrail on bill pages. `bill_what_next_clicked` is not an experiment metric
+(PostHog refuses an event it has not yet received); read it by `target` beside the results. When it ends, keep the winner
 and delete the flag read, the losing arm, this paragraph's experiment wording and, if it loses,
 `bill_what_next_clicked` (to "Retired events").
 
