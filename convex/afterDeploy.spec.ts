@@ -22,7 +22,7 @@ async function scheduledNames(t: ReturnType<typeof convexTest>) {
 test("the first deploy starts the accounts sync, the site check after it, and the cosponsors backfill", async () => {
   const t = convexTest(schema, modules);
   const result = await t.mutation(internal.afterDeploy.run, { now: 1_000_000 });
-  expect(result).toEqual({ memberAccounts: "started", cosponsors: "started" });
+  expect(result).toEqual({ memberAccounts: "started", cosponsors: "started", sponsorNames: "done" });
   const scheduled = await scheduledNames(t);
   expect(scheduled).toContainEqual({ name: "memberAccounts:sync", args: { checkSitesAfter: true } });
   expect(scheduled.filter((f) => f.name === "congressApi:backfillCosponsors")).toHaveLength(1);
@@ -38,7 +38,7 @@ test("a second merge while the backfill runs starts nothing again", async () => 
     });
   });
   const again = await t.mutation(internal.afterDeploy.run, { now: 1_000_000 + 60_000 });
-  expect(again).toEqual({ memberAccounts: "done", cosponsors: "running" });
+  expect(again).toEqual({ memberAccounts: "done", cosponsors: "running", sponsorNames: "done" });
   expect((await scheduledNames(t)).filter((f) => f.name === "congressApi:backfillCosponsors")).toHaveLength(1);
 });
 
@@ -123,4 +123,21 @@ test("a pass that stores cosponsors is followed by another, and a clean one fini
     vi.unstubAllGlobals();
     delete process.env.CONGRESS_API_KEY;
   }
+});
+
+test("member rows without their lookup names start the one-time fill, and a filled lookup starts nothing", async () => {
+  const t = convexTest(schema, modules);
+  await t.run(async (ctx) => {
+    await ctx.db.insert("congressStats", {
+      congress: 119, totalCount: 1, houseCount: 1, senateCount: 0, stageCounts: [], updatedAt: "2026-12-11",
+    });
+    await ctx.db.insert("congressSponsors", { congress: 119, sponsorName: "Jacky Rosen", billCount: 1 });
+  });
+  const first = await t.mutation(internal.afterDeploy.run, { now: 1_000_000 });
+  expect(first.sponsorNames).toBe("started");
+  expect((await scheduledNames(t)).filter((f) => f.name === "sponsorLookup:writeMissingNames")).toHaveLength(1);
+
+  await t.mutation(internal.sponsorLookup.writeMissingNames, {});
+  const again = await t.mutation(internal.afterDeploy.run, { now: 1_000_000 + 60_000 });
+  expect(again.sponsorNames).toBe("done");
 });

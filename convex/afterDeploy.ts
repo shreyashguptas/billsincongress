@@ -10,6 +10,8 @@
  *   member's official site, instead of waiting for the 07:40 and 08:10 crons.
  * - Cosponsors: the one-time backfill of every stored bill
  *   (`congressApi.backfillCosponsors`), about a day and a half.
+ * - Sponsor names: the one-time fill of `congressSponsorNames` from the member
+ *   rows already stored (`sponsorLookup.writeMissingNames`), one mutation.
  *
  * A step added here must be safe to run on every deploy for ever: check for
  * the finished state first, and start long work through `claimJob`.
@@ -49,7 +51,7 @@ const outcome = v.union(v.literal("started"), v.literal("running"), v.literal("d
 
 export const run = internalMutation({
   args: { now: v.optional(v.number()) },
-  returns: v.object({ memberAccounts: outcome, cosponsors: outcome }),
+  returns: v.object({ memberAccounts: outcome, cosponsors: outcome, sponsorNames: outcome }),
   handler: async (ctx, args) => {
     const now = args.now ?? Date.now();
 
@@ -70,8 +72,25 @@ export const run = internalMutation({
       cosponsors = "started";
     }
 
-    console.log(`[after deploy] member accounts: ${memberAccounts}; cosponsors backfill: ${cosponsors}`);
-    return { memberAccounts, cosponsors };
+    // A Congress with member rows and no names: the names the sponsor filter
+    // looks members up by have not been written for it yet.
+    let sponsorNames: "started" | "done" = "done";
+    for (const s of await ctx.db.query("congressStats").take(100)) {
+      const [member, name] = await Promise.all([
+        ctx.db.query("congressSponsors").withIndex("by_congress", (q) => q.eq("congress", s.congress)).first(),
+        ctx.db.query("congressSponsorNames").withIndex("by_congress", (q) => q.eq("congress", s.congress)).first(),
+      ]);
+      if (member !== null && name === null) {
+        await ctx.scheduler.runAfter(0, internal.sponsorLookup.writeMissingNames, {});
+        sponsorNames = "started";
+        break;
+      }
+    }
+
+    console.log(
+      `[after deploy] member accounts: ${memberAccounts}; cosponsors backfill: ${cosponsors}; sponsor names: ${sponsorNames}`,
+    );
+    return { memberAccounts, cosponsors, sponsorNames };
   },
 });
 
