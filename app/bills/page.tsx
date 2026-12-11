@@ -11,6 +11,7 @@ import { acceptedFilterValue } from '@/lib/bills/filter-url';
 import { SORT_PARAM, effectiveSort, isBillsSort, listSortArg } from '@/lib/bills/sort';
 import {
   DEFAULT_FILTER_VALUES,
+  billsListKey,
   filterSignature,
   type BillsFilterValues,
 } from './filter-signature';
@@ -193,6 +194,7 @@ export default async function BillsPage({ searchParams }: PageProps): Promise<Re
 
   return (
     <BillsClient
+      key={billsListKey(applied, page)}
       initialBills={initialBills}
       initialHasMore={initialHasMore}
       initialTruncated={initialTruncated}
