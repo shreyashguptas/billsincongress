@@ -586,9 +586,11 @@ the foot, keeps readers longer. `analytics.billAskTopArm()` reads the flag with 
 which records `$feature_flag_called`, but only when the flags arrive within 1.5 s of the page
 mounting, in either arm alike; a slower load reads nothing and the reader is not in the
 experiment, so the block never drops into a page already being read. Clicks in the test arm send
-`answer_starter_clicked` with `surface: "bill_top"`. Primary metric: an exposed reader asks a
-question (`answer_question_submitted`); secondary: a second pageview and session length;
-guardrail: `$web_vitals` CLS on bill pages. When it ends, keep the winner and delete the flag
+`answer_starter_clicked` with `surface: "bill_top"`. Experiment 711325 in PostHog. Primary
+metric: an exposed reader asks a question within a day (`answer_question_submitted`).
+Secondary: time on pages per reader (sum of `$pageleave` `$prev_pageview_duration`, capped at
+p99), opens another page (`$pageview` after exposure), and the guardrail, p90
+`$web_vitals_CLS_value` on bill pages. When it ends, keep the winner and delete the flag
 read, the `bill_top` arm if it loses, and this paragraph's experiment wording.
 
 **Evaluations.** PostHog writes one `$ai_evaluation` event per trace each evaluation scores
