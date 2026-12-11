@@ -32,6 +32,7 @@ import {
   scanLimitedActive,
 } from '@/lib/bills/filter-registry';
 import { billsPageHref, buildFilterQuery, filtersFromQuery } from '@/lib/bills/filter-url';
+import { rememberBillsList } from '@/lib/bills/last-list';
 import {
   defaultSort,
   effectiveSort,
@@ -285,6 +286,12 @@ export default function BillsClient({
     adoptUrlFilters();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlSearch]);
+
+  // After the two effects above have settled the address bar: a bill page's
+  // "All bills" link returns here, filters and page included.
+  useEffect(() => {
+    rememberBillsList(window.location.search);
+  }, [currentSignature, urlSearch]);
 
   const serviceArgs = (f: BillsFilterValues) => ({
     status: f.status,
