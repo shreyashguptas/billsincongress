@@ -386,6 +386,15 @@ the new deploy no longer serves — through `lib/chunk-error.ts`, and do one gua
 a second reload inside a short window, so a genuinely broken deploy shows a retry control
 instead of looping. Both report the error through `analytics.captureException`, because a
 boundary catches the error before PostHog's window-level capture would see it.
+A part of the page the reader can do without never sends its failure to a boundary. Convex's
+`useQuery` throws when its query fails, so the Save and Alert buttons, the header's account
+menu, the sign-in sync and welcome dialog, and the home page's live chart read through
+`useOptionalQuery` (`lib/use-optional-query.ts`) instead: a failed query reads as `undefined`,
+the same as still loading, and is reported to error tracking once. On 11 Dec 2026, when Convex
+refused every request for 40 minutes, six readers who already had a bill open lost the whole
+page to the error screen because the Save button could not ask whether the bill was saved.
+Plain `useQuery` stays where the page has nothing to show without the answer (the account
+page, a resumed chat).
 A chunk fetched outside render — a `next/dynamic` feature preloaded in an effect or a click
 handler, a prefetch — never reaches a boundary: it rejects as an unhandled promise rejection
 and the feature silently does nothing (8 such failures in 30 days to Oct 2026, all Safari, on

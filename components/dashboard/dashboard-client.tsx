@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useQuery } from 'convex/react';
+import { useOptionalQuery } from '@/lib/use-optional-query';
 import type { FunctionReturnType } from 'convex/server';
 import { api } from '@/convex/_generated/api';
 import { useRouter } from 'next/navigation';
@@ -99,18 +99,18 @@ function DashboardInner({
   // show the skeleton forever.
   const isInitial = selectedCongress === initialCongress && initialData != null;
 
-  const liveAll = useQuery(api.bills.getAllCongressOverview);
-  const liveDashboard = useQuery(
+  const liveAll = useOptionalQuery(api.bills.getAllCongressOverview, {});
+  const liveDashboard = useOptionalQuery(
     api.bills.getCongressDashboard,
     isInitial ? 'skip' : { congress: selectedCongress },
   );
-  const liveHouse = useQuery(
+  const liveHouse = useOptionalQuery(
     api.bills.getChamberDeepBreakdown,
     isInitial
       ? 'skip'
       : { congress: selectedCongress, chamber: 'house' as const },
   );
-  const liveSenate = useQuery(
+  const liveSenate = useOptionalQuery(
     api.bills.getChamberDeepBreakdown,
     isInitial
       ? 'skip'

@@ -170,8 +170,10 @@ The cold-start fallbacks are still asked.
 
 ## The queries
 
-Four calls, issued server-side in `loadDashboardData` and mirrored as live `useQuery`
-subscriptions on the client.
+Four calls, issued server-side in `loadDashboardData` and mirrored as live subscriptions on
+the client through `useOptionalQuery` (`lib/use-optional-query.ts`). If a live query fails, the
+historical chart keeps the server snapshot and a newly picked Congress stays in its loading
+state; the home page is never replaced by the error screen.
 
 | Query | Args | Reads | Returns |
 | --- | --- | --- | --- |

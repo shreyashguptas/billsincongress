@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth } from "convex/react";
+import { useOptionalQuery } from "@/lib/use-optional-query";
 import { X } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
@@ -29,7 +30,7 @@ export function WelcomeNewUser() {
   const enabled = useConvexEnabled();
   const auth = useConvexAuth();
   const isAuthenticated = auth?.isAuthenticated ?? false;
-  const user = useQuery(api.users.currentUser, enabled && isAuthenticated ? {} : "skip");
+  const user = useOptionalQuery(api.users.currentUser, enabled && isAuthenticated ? {} : "skip");
   const [open, setOpen] = React.useState(false);
 
   React.useEffect(() => {
