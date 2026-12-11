@@ -22,7 +22,7 @@ import {
   formatCongressYears,
 } from '@/lib/congress';
 import { billAnswerParagraph, billLead, billNoSummaryLine, billNoun, billSummaryText } from '@/lib/seo';
-import { AskAboutBill, AskSummaryChip } from './ask-about-bill';
+import { AskAboutBill, AskBillTop, AskSummaryChip } from './ask-about-bill';
 import SaveBillButton from './save-bill-button';
 import BillAlertButton from './bill-alert-button';
 import ShareBillButton from './share-bill-button';
@@ -433,6 +433,10 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
                 </p>
               </div>
             )}
+
+            {/* Experiment arm (flag bill-page-ask-top): the starters, here
+                rather than only at the foot. Nothing in the control arm. */}
+            <AskBillTop noun={noun} />
           </div>
 
           {/* Where it stands — the page's one bold element (brand.md,

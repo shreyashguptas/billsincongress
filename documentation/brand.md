@@ -467,8 +467,10 @@ Patterns that appear on more than one page:
   In short: a sentence built from the title only said the title again, so a single
   `.meta` line under a `line` rule says there is no plain-language summary yet (for
   a measure that expired with its Congress, that Congress did not publish one) and
-  links down to "What the record says". Then the status card, then the actions (PDF,
-  Save, alerts).
+  links down to "What the record says". Under that, for the test arm of the
+  `bill-page-ask-top` experiment only, "Ask about this bill" (an eyebrow h2) and the ask band's
+  three starter pills in a wrapping row, under a `line` rule (`AskBillTop`). Then the status card,
+  then the actions (PDF, Save, alerts).
   Below the hero, one hairline-ruled section each, each with an h2: the summary
   ("What this law does" / "What this bill would do"), which starts after the
   lead sentence under the eyebrow "More from the summary", so no sentence is

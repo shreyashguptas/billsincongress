@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-const LAST_UPDATED = 'December 4, 2026';
+const LAST_UPDATED = 'December 11, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -85,6 +85,9 @@ export default function PrivacyPage() {
           find confusing design and bugs. Replay hides what you type into
           form fields, and if you have an account it hides your name, email
           address and profile photo wherever the site shows them.
+          When we test two versions of a page against each other, PostHog
+          also picks which one you see, using the same anonymous ID it
+          gives your browser, and records which version that was.
         </p>
         <p>
           Some of what you type is included in that analytics data. When

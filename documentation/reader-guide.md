@@ -102,6 +102,8 @@ You never have to click into the question box. On a computer the home page's box
 
 To turn it off, set **/ to ask** to Off in the footer of any page (beside the Light/Dark switch), or choose "Turn off" under the box in the Ask panel. Both are the same setting, remembered in this browser only (one local-storage entry, `bic_ask_shortcut`, written only while it is off, that never leaves the browser). With it off, / does nothing and you click the Ask button or the question box instead. If you only want to get out of the box after pressing / by mistake, Escape closes the panel and Tab moves on.
 
+**A test on bill pages.** Since December 2026 half of the readers who land on a bill page also see its three suggested questions near the top, under the short summary, instead of only at the foot of the page. It is an A/B test, run with PostHog feature flags: which half you are in is decided by PostHog's anonymous ID for your browser, and it measures whether readers who see the questions near the top ask one and stay longer. Nothing else about the page changes, and the questions themselves are the same.
+
 Under every answer it asks "Was this answer right?". A "No" tells us which answer to check against the records; it is how wrong answers get found and fixed.
 
 It is not a general-purpose chatbot. It answers from this site's own database of Congressional records, and every source it cites is checked against the specific records it was actually shown. See [About the AI](#about-the-ai) below, which is the most important disclosure on this page.
