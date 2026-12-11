@@ -568,9 +568,10 @@ Patterns that appear on more than one page:
   "More from <sponsor>" (their three newest other bills of the Congress) and "More on <topic>"
   (three of the topic's most recently acted on, never one already in the first list), each an
   h3 in Newsreader at 22/32. Rows are the "Keep reading" row (number in `ink-2` mono, title in
-  `ink`, stage dot and name). Under each list one underlined text link, "All bills by <sponsor> →"
-  to the member page and "All <topic> bills →" to the topic page, shown only when that page
-  exists. Never a count. A bill with neither list shows no section.
+  `ink`, stage dot and name). Under each list one underlined text link: "All bills by <sponsor>
+  in this Congress →" to the bills list filtered to that sponsor and Congress (the whole set the
+  three come from; the member page shows only the newest ten), and "All <topic> bills →" to the
+  topic page, shown only when that page exists. Never a count. A bill with neither list shows no section.
 
 - **Official accounts** (the sponsor's box on a bill page, `components/bills/member-accounts.tsx`):
   under the sponsor's facts, a "Official accounts" eyebrow and a hairline-ruled list, one row per

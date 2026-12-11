@@ -680,7 +680,11 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
         <BillWhatNext
           billId={String(bill.id)}
           sponsorName={sponsorName}
-          sponsorPageHref={sponsorPageHref}
+          sponsorAllHref={
+            sponsorName
+              ? `/bills?sponsor=${encodeURIComponent(sponsorName).replace(/%20/g, '+')}&congress=${bill.congress}`
+              : null
+          }
           sponsorBills={extras?.sponsorBills ?? []}
           policyArea={policyAreaName}
           topicHref={topicHref}

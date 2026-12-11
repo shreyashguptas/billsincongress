@@ -37,7 +37,7 @@ export function useWhatNextArm(): 'test' | 'control' | null {
 export function BillWhatNext({
   billId,
   sponsorName,
-  sponsorPageHref,
+  sponsorAllHref,
   sponsorBills,
   policyArea,
   topicHref,
@@ -45,8 +45,11 @@ export function BillWhatNext({
 }: {
   billId: string;
   sponsorName: string;
-  /** The sponsor's member page, when one exists (members in office). */
-  sponsorPageHref: string | null;
+  /**
+   * The bills list filtered to this sponsor and this Congress: the whole set
+   * the three come from (the member page shows only the newest ten).
+   */
+  sponsorAllHref: string | null;
   sponsorBills: ShortBill[];
   policyArea: string | null;
   /** The topic's hub page, when the bill has a topic with a hub. */
@@ -70,7 +73,7 @@ export function BillWhatNext({
               bills={fromSponsor}
               fromBillId={billId}
               target="sponsor_bill"
-              all={sponsorPageHref ? { href: sponsorPageHref, label: `All bills by ${sponsorName}`, target: 'sponsor_all' } : null}
+              all={sponsorAllHref ? { href: sponsorAllHref, label: `All bills by ${sponsorName} in this Congress`, target: 'sponsor_all' } : null}
             />
           )}
           {onTopic.length > 0 && policyArea && (
