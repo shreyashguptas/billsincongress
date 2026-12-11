@@ -104,6 +104,8 @@ To turn it off, set **/ to ask** to Off in the footer of any page (beside the Li
 
 **A test on bill pages.** Since December 2026 half of the readers who land on a bill page also see its three suggested questions near the top, under the short summary, instead of only at the foot of the page. It is an A/B test, run with PostHog feature flags: which half you are in is decided by PostHog's anonymous ID for your browser, and it measures whether readers who see the questions near the top ask one and stay longer. Nothing else about the page changes, and the questions themselves are the same.
 
+**A second test on bill pages.** Also since December 2026, a separate coin flip shows half of bill-page readers a "What next" section right after the summary: three more bills from the same sponsor in the same Congress (their newest) and three more on the same topic (the most recently acted on), each with a link to the full list. In that half the sponsor's name and the topic tag at the top of the page are links too. It measures whether those readers go on to open another page and stay longer. "Keep reading" at the foot of the page is the same for everyone.
+
 Under every answer it asks "Was this answer right?". A "No" tells us which answer to check against the records; it is how wrong answers get found and fixed.
 
 It is not a general-purpose chatbot. It answers from this site's own database of Congressional records, and every source it cites is checked against the specific records it was actually shown. See [About the AI](#about-the-ai) below, which is the most important disclosure on this page.

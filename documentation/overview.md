@@ -747,7 +747,10 @@ next" line, a rule of the process from `lib/bill-next-step.ts` with the days lef
 Congress), and further down
 sits the "Among its peers" dot field. The page makes **one** Convex call, `bills.getPage`, which
 returns the bill (exactly what `bills.getById` returns, for the share card) together with
-its journey and peers, reading the bill row once. They used to be two calls, `getById` and
+its journey and peers, reading the bill row once. It also returns `related` (up to five
+same-topic bills of the Congress, most recently acted on, for "Keep reading") and `sponsorBills`
+(the sponsor's three newest other bills of the Congress, one short range read of the
+`by_sponsorBioguideId_and_congress_and_introducedDate` index, for the "What next" experiment). They used to be two calls, `getById` and
 `getJourney`, each reading the bill, and the second read every topic row of the Congress to
 use one; see [Database cost](#database-cost). Only a bill Convex says does not exist is a
 404. Any other failure (Convex down, a server error, the network) is rethrown by

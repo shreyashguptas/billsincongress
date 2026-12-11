@@ -307,6 +307,7 @@ fires roughly once per settled search.
 | `bill_journey_expanded` | Reader tapped "Show every step" under a bill's journey on a phone, where the stages start folded to their phases (since 2026-11-04; from `sm` up every step is always shown, so it never fires there). Once per opening; arriving by the status card's "How it got here" link opens the steps without it | `bill_id`, `chapters`, `events` (dated moments revealed) | `components/bills/bill-journey.tsx` |
 | `bill_peers_viewed` | The reader scrolled to the "Among its peers" dot field on a bill page (30% of it on screen; once per bill view) | `bill_id`, `policy_area`, `peer_total`, `law_count`, `ring_shown` | `components/bills/bill-peers.tsx` |
 | `related_bill_clicked` | Reader clicks one of the up to five same-topic bills in "Keep reading" at the foot of a bill page (same Congress, most recently acted on; since 2026-10-14) | `from_bill_id`, `to_bill_id`, `policy_area`, `position` (1–5, top first) | `components/bills/bill-related.tsx` |
+| `bill_what_next_clicked` | Reader in the test arm of the `bill-page-what-next` experiment follows one of its links: a bill in "More from <sponsor>" or "More on <topic>" (the "What next" section after the summary), the "All …" link under either, or the sponsor's name or topic tag in the page header, which are links only in that arm (since 2026-12-11) | `from_bill_id`, `target: "sponsor_bill" \| "topic_bill" \| "sponsor_all" \| "topic_all" \| "header_sponsor" \| "header_topic"`, `to_path`, `position` (1–3, the two bill lists only) | `components/bills/bill-what-next.tsx`, `components/bills/bill-details.tsx` |
 | `bill_pdf_opened` | User clicks "Read full text (PDF)" | `bill_id` | `components/bills/bill-details.tsx` |
 | `member_account_clicked` | User opens one of a member's official accounts, or their website, from a bill page (the sponsor's box or the cosponsors list) or a member's page | `platform` (`x`, `facebook`, `instagram`, `youtube`, `website`), `bioguide_id`, `surface` (`bill_sponsor_card`, `bill_cosponsors`, `member_page`), `bill_id` (bill pages only) | `components/bills/member-accounts.tsx`, `components/bills/bill-cosponsors.tsx` |
 | `member_page_link_clicked` | User opens a member's page from a bill page, by the sponsor's or a cosponsor's name (only members in office are links) | `bioguide_id`, `from` (`bill_sponsor_card`, `bill_cosponsors`), `bill_id` | `components/bills/bill-details.tsx`, `components/bills/bill-cosponsors.tsx` |
@@ -592,6 +593,20 @@ Secondary: time on pages per reader (sum of `$pageleave` `$prev_pageview_duratio
 p99), opens another page (`$pageview` after exposure), and the guardrail, p90
 `$web_vitals_CLS_value` on bill pages. When it ends, keep the winner and delete the flag
 read, the `bill_top` arm if it loses, and this paragraph's experiment wording.
+
+**Bill-page "What next" experiment (`bill-page-what-next`).** A second, independent PostHog
+experiment (variants `control` and `test`, 50/50, set up 2026-12-11; its own flag, so a reader's
+arm here says nothing about their arm in `bill-page-ask-top` and the two can be read separately).
+The test arm adds a "What next" section right after a bill's summary, "More from <sponsor>" (their
+three newest other bills of the Congress) and "More on <topic>" (three of the topic's most recently
+acted on), each with an "All …" link, and makes the sponsor's name and the topic tag in the page
+header links. "Keep reading" at the foot is unchanged for everyone. Both experiments read their
+flag through `analytics.experimentArm(flag, onArm)`, with the same 1.5 s rule as above. Clicks
+send `bill_what_next_clicked`. Primary metric: an exposed reader opens another page
+(`$pageview` after exposure). Secondary: time on pages per reader (as above), any
+`bill_what_next_clicked`, and the p90 CLS guardrail on bill pages. When it ends, keep the winner
+and delete the flag read, the losing arm, this paragraph's experiment wording and, if it loses,
+`bill_what_next_clicked` (to "Retired events").
 
 **Evaluations.** PostHog writes one `$ai_evaluation` event per trace each evaluation scores
 (its own event, not ours): "Answer uses internal jargon", "Answer shows raw tags" and "Answer
