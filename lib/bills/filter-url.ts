@@ -15,7 +15,9 @@
  *
  * Filters are deliberately NOT persisted to browser storage: silently
  * re-applying a previous visit's filters produced an unexplained "No bills
- * found" for 358 people a month.
+ * found" for 358 people a month. The one exception keeps that rule: a bill
+ * page's "All bills" link goes to this tab's last list URL
+ * (lib/bills/last-list.ts), so the filters arrive in the URL, as chips.
  */
 import {
   DEFAULT_FILTER_VALUES,

@@ -4,9 +4,9 @@
  *
  * No government source lists members' social media. So two steps, daily:
  *
- * 1. `sync` (07:40 UTC) copies the congress-legislators project's two JSON
- *    files (current members, and their social media) from its GitHub Pages
- *    mirror, joins them in convex/memberAccountsParse.ts, applies our
+ * 1. `sync` (07:40 UTC) copies the congress-legislators project's two YAML
+ *    files (current members, and their social media) from its main branch
+ *    (`SOURCE_BASE`), joins them in convex/memberAccountsParse.ts, applies our
  *    reviewed fixes (convex/memberAccountOverrides.ts), and writes the
  *    SUGGESTED accounts to `memberAccounts`, only the rows that changed.
  * 2. `checkSites` (08:10 UTC) fetches each member's official .house.gov or
@@ -26,14 +26,16 @@
  *   pnpm exec convex run --prod memberAccounts:sync '{"force":true}'
  *
  * Accounts the member's site does not confirm, and the accounts it links
- * instead, are listed by `reviewList` for a person to check:
+ * instead, are listed by `reviewList` for a person to check, with the
+ * overrides the source has caught up with or moved past:
  *
  *   pnpm exec convex run --prod memberAccounts:reviewList '{}'
  *
- * One PostHog log line per run of each step, counts only
+ * One PostHog log line per run of each step, counts and bioguide ids only
  * (documentation/analytics.md, "PostHog Logs").
  */
 import { v, type Infer } from "convex/values";
+import { parse as parseYaml } from "yaml";
 import {
   internalAction,
   internalMutation,
@@ -42,17 +44,27 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { scheduleLog } from "./posthogLogs";
+import { MAX_STRING_LENGTH, scheduleLog } from "./posthogLogs";
 import { ACCOUNT_OVERRIDES } from "./memberAccountOverrides";
 import {
   buildMemberRecords,
+  idListAttribute,
+  overrideReport,
   recordFingerprint,
   safetyProblem,
   type MemberAccount,
+  type OverrideReport,
 } from "./memberAccountsParse";
 import { checkOfficialSite, confirmOnPage, type SiteCheck } from "./memberAccountsVerify";
 
-const SOURCE_BASE = "https://unitedstates.github.io/congress-legislators";
+/**
+ * The congress-legislators project's own data files, as merged on its main
+ * branch. Not its published copy (unitedstates.github.io): that is rebuilt by a
+ * CI job which stopped on 2026-09-24 and still had not run on 2026-11-23, two
+ * months and 13 merges later, ours (#1069) among them. Main is the same
+ * maintainers' reviewed data, without waiting on that job.
+ */
+const SOURCE_BASE = "https://raw.githubusercontent.com/unitedstates/congress-legislators/main";
 const FETCH_TIMEOUT_MS = 30_000;
 /** Far above every member who has ever served since this table began. */
 const MAX_ROWS = 5000;
@@ -93,6 +105,12 @@ const accountValidator = v.object({
   proofUrl: v.optional(v.string()),
 });
 
+const findingValidator = v.object({
+  platform: platformValidator,
+  status: v.union(v.literal("redundant"), v.literal("stale")),
+  sourceUrl: v.string(),
+});
+
 const recordValidator = v.object({
   bioguideId: v.string(),
   name: v.string(),
@@ -102,6 +120,7 @@ const recordValidator = v.object({
   district: v.optional(v.number()),
   officialWebsiteUrl: v.optional(v.string()),
   accounts: v.array(accountValidator),
+  overrideFindings: v.optional(v.array(findingValidator)),
 });
 
 const applyResult = v.object({
@@ -114,13 +133,14 @@ const applyResult = v.object({
   left: v.number(),
 });
 
-async function fetchJson(file: string): Promise<unknown> {
+async function fetchYaml(file: string): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const response = await fetch(`${SOURCE_BASE}/${file}`, { signal: controller.signal });
     if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
-    return await response.json();
+    // YAML 1.2's core schema: dates stay strings, as in the project's JSON.
+    return parseYaml(await response.text());
   } finally {
     clearTimeout(timer);
   }
@@ -134,13 +154,15 @@ export const sync = internalAction({
   handler: async (ctx, args): Promise<null> => {
     let result: Infer<typeof applyResult>;
     let rejected = 0;
+    let report: OverrideReport = { redundant: 0, stale: 0, redundantIds: [], staleIds: [] };
     try {
       const [current, social] = await Promise.all([
-        fetchJson("legislators-current.json"),
-        fetchJson("legislators-social-media.json"),
+        fetchYaml("legislators-current.yaml"),
+        fetchYaml("legislators-social-media.yaml"),
       ]);
       const built = buildMemberRecords(current, social, ACCOUNT_OVERRIDES);
       rejected = built.rejected;
+      report = overrideReport(built.records);
       result = await ctx.runMutation(internal.memberAccounts.apply, {
         records: built.records,
         force: args.force ?? false,
@@ -158,6 +180,8 @@ export const sync = internalAction({
     }
 
     if (!result.written) console.warn(`[member accounts] not written: ${result.problem}`);
+    const redundantIds = idListAttribute(report.redundantIds, MAX_STRING_LENGTH);
+    const staleIds = idListAttribute(report.staleIds, MAX_STRING_LENGTH);
     if (result.written && args.checkSitesAfter) {
       await ctx.scheduler.runAfter(0, internal.memberAccounts.checkSites, {});
     }
@@ -173,6 +197,16 @@ export const sync = internalAction({
         left: result.left,
         rejected,
         overrides: ACCOUNT_OVERRIDES.length,
+        // Overrides to delete (the source now says the same) or to look at
+        // (the source changed again), with their members' bioguide ids: as
+        // many whole ids as a log attribute holds (`_truncated` when some
+        // were left out; reviewList has them all).
+        overrides_redundant: report.redundant,
+        overrides_redundant_ids: redundantIds.text,
+        overrides_redundant_ids_truncated: redundantIds.truncated,
+        overrides_stale: report.stale,
+        overrides_stale_ids: staleIds.text,
+        overrides_stale_ids_truncated: staleIds.truncated,
         forced: args.force ?? false,
         ...(result.problem ? { problem: result.problem } : {}),
       },
@@ -185,8 +219,8 @@ export const sync = internalAction({
 function errorKind(error: unknown): string {
   if (error instanceof Error) {
     if (error.name === "AbortError") return "timeout";
-    if (/^legislators-[a-z-]+\.json: HTTP \d+$/.test(error.message)) return error.message;
-    if (error instanceof SyntaxError) return "bad_json";
+    if (/^legislators-[a-z-]+\.yaml: HTTP \d+$/.test(error.message)) return error.message;
+    if (error.name === "YAMLParseError" || error instanceof SyntaxError) return "bad_yaml";
     if (/is not a list$/.test(error.message)) return "bad_shape";
     if (/^override for /.test(error.message)) return "bad_override";
   }
@@ -508,8 +542,12 @@ export const recordSiteChecks = internalMutation({
 
 /**
  * For a person: every in-office member whose site check did not confirm an
- * account, with what their site links on that platform instead. A fix goes in
- * convex/memberAccountOverrides.ts, citing the member's site.
+ * account, with what their site links on that platform instead, and every
+ * member with an override the source file has caught up with ("redundant":
+ * delete it) or moved past ("stale": the source carries a different account
+ * from both ours and the one ours replaced), with the source's account and what
+ * the member's site links. A fix goes in convex/memberAccountOverrides.ts,
+ * citing the member's site.
  */
 export const reviewList = internalQuery({
   args: {},
@@ -521,12 +559,17 @@ export const reviewList = internalQuery({
       site: v.string(),
       siteStatus: v.string(),
       unconfirmed: v.array(v.object({ platform: v.string(), url: v.string(), siteLinks: v.array(v.string()) })),
+      overrides: v.array(
+        v.object({ platform: v.string(), status: v.string(), sourceUrl: v.string(), siteLinks: v.array(v.string()) }),
+      ),
     }),
   ),
   handler: async (ctx) => {
     const rows = await ctx.db.query("memberAccounts").take(MAX_ROWS);
+    const siteLinks = (r: (typeof rows)[number], platform: string) =>
+      (r.siteCheck?.links ?? []).filter((key) => key.startsWith(`${platform}:`));
     return rows
-      .filter((r) => r.inOffice && r.accounts.some((a) => !a.confirmedAt))
+      .filter((r) => r.inOffice && (r.accounts.some((a) => !a.confirmedAt) || (r.overrideFindings ?? []).length > 0))
       .map((r) => ({
         bioguideId: r.bioguideId,
         name: r.name,
@@ -535,11 +578,13 @@ export const reviewList = internalQuery({
         siteStatus: r.siteCheck?.status ?? "never checked",
         unconfirmed: r.accounts
           .filter((a) => !a.confirmedAt)
-          .map((a) => ({
-            platform: a.platform,
-            url: a.url,
-            siteLinks: (r.siteCheck?.links ?? []).filter((key) => key.startsWith(`${a.platform}:`)),
-          })),
+          .map((a) => ({ platform: a.platform, url: a.url, siteLinks: siteLinks(r, a.platform) })),
+        overrides: (r.overrideFindings ?? []).map((f) => ({
+          platform: f.platform,
+          status: f.status,
+          sourceUrl: f.sourceUrl,
+          siteLinks: siteLinks(r, f.platform),
+        })),
       }));
   },
 });

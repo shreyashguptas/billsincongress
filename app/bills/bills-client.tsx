@@ -32,6 +32,7 @@ import {
   scanLimitedActive,
 } from '@/lib/bills/filter-registry';
 import { billsPageHref, buildFilterQuery, filtersFromQuery } from '@/lib/bills/filter-url';
+import { rememberBillsList } from '@/lib/bills/last-list';
 import {
   defaultSort,
   effectiveSort,
@@ -271,11 +272,12 @@ export default function BillsClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A router navigation to /bills while already on /bills — the header search
-  // pushes /bills?title=… — keeps this component mounted, and useState ignores
-  // the new props, so the URL showed one search while the list showed the
-  // previous one. Our own history writes leave the URL matching the filters,
-  // so this only acts on a navigation from outside.
+  // A URL change on /bills from outside this component: the header search
+  // writes /bills?title=… with the History API (lib/header-search.ts), and any
+  // router navigation to /bills while already here keeps this component
+  // mounted with useState ignoring the new props. Either way the list adopts
+  // the address bar here. Our own history writes leave the URL matching the
+  // filters, so this only acts on a change from outside.
   const urlSearch = useSearchParams().toString();
   // `urlSearch` is only the trigger: it can lag our own history writes, so
   // the comparison reads the address bar itself.
@@ -284,6 +286,12 @@ export default function BillsClient({
     adoptUrlFilters();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlSearch]);
+
+  // After the two effects above have settled the address bar: a bill page's
+  // "All bills" link returns here, filters and page included.
+  useEffect(() => {
+    rememberBillsList(window.location.search);
+  }, [currentSignature, urlSearch]);
 
   const serviceArgs = (f: BillsFilterValues) => ({
     status: f.status,
@@ -530,7 +538,12 @@ export default function BillsClient({
                   ("removeChild … not a child of this node") when it removes or
                   inserts next to a node that is no longer there. */}
               <p className="text-sm text-ink-2">
-                {bills.length > 0 ? (
+                {/* Loading comes first, the same as the list below: during a
+                    refetch `bills` still holds the previous result, and its
+                    count over skeleton rows describes a list that is gone. */}
+                {isLoading ? (
+                  <span key="loading">Loading…</span>
+                ) : bills.length > 0 ? (
                   <span key="results">
                     Showing{' '}
                     <span className="font-medium text-ink tabular">
@@ -583,8 +596,6 @@ export default function BillsClient({
                       </span>
                     )}
                   </span>
-                ) : isLoading ? (
-                  <span key="loading">Loading…</span>
                 ) : error ? (
                   <span key="error">Bills did not load</span>
                 ) : (

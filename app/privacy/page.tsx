@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-const LAST_UPDATED = 'November 8, 2026';
+const LAST_UPDATED = 'December 11, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -513,6 +513,12 @@ const cookies = [
     name: 'bic_visit_* (session storage)',
     purpose:
       'Counts the pages of this visit, so that question waits for your third page, and notes whether you opened the Feedback box. Never leaves your browser.',
+    lifespan: 'until you close the tab',
+  },
+  {
+    name: 'bic_bills_last_list (session storage)',
+    purpose:
+      'Holds the address of the bills list you last had, with its search and filters, so “All bills” on a bill page returns to it. Never leaves your browser.',
     lifespan: 'until you close the tab',
   },
   {

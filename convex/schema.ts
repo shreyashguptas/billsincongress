@@ -656,7 +656,12 @@ export default defineSchema({
     billType: v.optional(v.string()),
     startedAt: v.string(),
     completedAt: v.optional(v.string()),
-    status: v.string(), // "running", "completed", "failed"
+    // "running" until the last bill type's chain ends (finishSyncType), then
+    // "completed", or "failed" if any type's chain ended on an error. Only
+    // completed rows feed the site's "Updated X ago" (bills.getSyncStatus).
+    status: v.string(),
+    // Summed over every batch of every bill type (recordSyncBatch and
+    // finishSyncType); final once the row is closed.
     totalProcessed: v.optional(v.number()),
     totalSuccess: v.optional(v.number()),
     totalFailed: v.optional(v.number()),
@@ -669,6 +674,9 @@ export default defineSchema({
     // eight whole-Congress scans a night where one does.
     typesFinished: v.optional(v.array(v.string())),
     billsSynced: v.optional(v.number()),
+    // The bill types whose chains ended on an error; any one makes the
+    // closed row "failed". `errorDetails` has a line for each.
+    typesFailed: v.optional(v.array(v.string())),
   })
     .index("by_congress", ["congress"])
     .index("by_status", ["status"]),
@@ -760,6 +768,25 @@ export default defineSchema({
         lastOkAt: v.optional(v.string()),
         links: v.array(v.string()),
       }),
+    ),
+    // Overrides for this member that the source file has caught up with
+    // ("redundant") or moved past ("stale"), from the latest sync, for
+    // `reviewList`. Shown nowhere: the overrides still apply. At most one per
+    // platform (four).
+    overrideFindings: v.optional(
+      v.array(
+        v.object({
+          platform: v.union(
+            v.literal("x"),
+            v.literal("facebook"),
+            v.literal("instagram"),
+            v.literal("youtube"),
+          ),
+          status: v.union(v.literal("redundant"), v.literal("stale")),
+          // The source's account on that platform that day, "" for none.
+          sourceUrl: v.string(),
+        }),
+      ),
     ),
     // `recordFingerprint` of the suggested accounts, so a sync rewrites only
     // rows that changed, and `changedAt` says when this member's row last did.
