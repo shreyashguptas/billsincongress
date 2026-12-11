@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { Bill } from '@/lib/types/bill';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import {
   getStageStep,
   isStageOnPath,
@@ -59,6 +59,7 @@ import { SourceLine } from '@/components/brand/section';
 import { StageSteps, StageTrack, stageFill } from '@/components/brand/status';
 import { billPageWords, measureTermId, stageTermId, statusCardLine, termHref } from '@/lib/glossary';
 import { STATE_NAMES } from '@/lib/constants/filters';
+import { lastBillsListHref } from '@/lib/bills/last-list';
 
 const PARTY_NAMES: Record<string, string> = {
   R: 'Republican',
@@ -98,6 +99,9 @@ interface BillDetailsProps {
   today: string;
 }
 
+/** Session storage sends no events; the href is read once per render. */
+const noSubscribe = () => () => {};
+
 export default function BillDetails({ bill, extras = null, today }: BillDetailsProps) {
   // Derived, not state: stripping the CRS markup used to happen in an effect via
   // document.createElement, which meant the server-rendered HTML shipped the raw
@@ -114,6 +118,10 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
   // to agree with it: that paragraph already opens "H.Res. 1486 is a
   // resolution", so headings beside it cannot go on saying "this bill".
   const noun = billNoun(bill.bill_type);
+
+  // The server, and the first render, link plain /bills; the browser then
+  // swaps in the list this tab last had (lib/bills/last-list.ts).
+  const allBillsHref = useSyncExternalStore(noSubscribe, lastBillsListHref, () => '/bills');
 
   const progressStage =
     typeof bill.progress_stage === 'string'
@@ -310,7 +318,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
             only way to get this page's link. */}
         <div className="flex items-center justify-between gap-4">
           <Link
-            href="/bills"
+            href={allBillsHref}
             className="touch-hit focus-ring inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-ink-2 transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

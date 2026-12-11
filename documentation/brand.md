@@ -582,6 +582,7 @@ Patterns that appear on more than one page:
   ("Ask the record").
 - **Share** (bill page): an outline `Button` with Lucide `Share`, opposite the
   "All bills" link at the top of the page, where a phone reader looks for it.
+  "All bills" returns to the list this tab last had, filters included.
   It never becomes icon-only. After a copy it reads "Link copied" with `Check`
   for 2.5 seconds; a 9rem minimum width holds both labels, so the swap does
   not resize the button.

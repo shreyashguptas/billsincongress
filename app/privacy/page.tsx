@@ -509,6 +509,12 @@ const cookies = [
     lifespan: 'until you close the tab',
   },
   {
+    name: 'bic_bills_last_list (session storage)',
+    purpose:
+      'Holds the address of the bills list you last had, with its search and filters, so “All bills” on a bill page returns to it. Never leaves your browser.',
+    lifespan: 'until you close the tab',
+  },
+  {
     name: 'Offline page (service worker cache)',
     purpose:
       'A copy of the site’s one “You’re offline” page, shown if you open the site with no connection. Holds nothing about you and none of the pages you read.',
