@@ -74,8 +74,8 @@ export interface UrlFilters {
 }
 
 export interface BillsClientProps {
-  /** First page of results fetched on the server; null if the server fetch failed. */
-  initialBills: Bill[] | null;
+  /** First page of results fetched on the server. */
+  initialBills: Bill[];
   initialHasMore: boolean;
   initialTruncated?: boolean;
   /** Null when the server couldn't count; `exact: false` means "at least this many". */
@@ -114,7 +114,7 @@ export default function BillsClient({
   serverPagination,
   maxPage,
 }: BillsClientProps) {
-  const [bills, setBills] = useState<Bill[]>(initialBills ?? []);
+  const [bills, setBills] = useState<Bill[]>(initialBills);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [truncated, setTruncated] = useState(initialTruncated);
   // `totalBills` is loaded asynchronously — kept off the critical render path
@@ -140,7 +140,7 @@ export default function BillsClient({
     ),
   }));
 
-  const [isLoading, setIsLoading] = useState(initialBills === null);
+  const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /**
@@ -149,7 +149,7 @@ export default function BillsClient({
    * which still describe the previous filters on the render where they change.
    */
   const [confirmedEmpty, setConfirmedEmpty] = useState<string | null>(
-    initialBills !== null && initialBills.length === 0 ? serverFilterSignature : null,
+    initialBills.length === 0 ? serverFilterSignature : null,
   );
 
   const currentSignature = filterSignature(filters);
@@ -237,7 +237,6 @@ export default function BillsClient({
   const syncedText = useRef(`${filters.title}\u0000${filters.billNumber}`);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
     if (currentSignature === syncedSignature.current) return;
 
     const text = `${filters.title}\u0000${filters.billNumber}`;
@@ -340,7 +339,7 @@ export default function BillsClient({
   useEffect(() => {
     if (isFirstFetchRun.current) {
       isFirstFetchRun.current = false;
-      if (initialBills !== null && currentSignature === serverFilterSignature) {
+      if (currentSignature === serverFilterSignature) {
         return;
       }
     }

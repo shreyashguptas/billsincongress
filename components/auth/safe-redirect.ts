@@ -27,10 +27,8 @@ function decodeRedirect(value: string): string | null {
   return current;
 }
 
-export function safeRedirect(
-  target: string | null | undefined,
-  fallback = "/account",
-): string {
+export function safeRedirect(target: string | null | undefined): string {
+  const fallback = "/account";
   if (!target) return fallback;
 
   const value = target.trim();

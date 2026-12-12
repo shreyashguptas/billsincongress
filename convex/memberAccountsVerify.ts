@@ -190,11 +190,6 @@ export function confirmOnPage(
   return null;
 }
 
-/** Whether the member's own site links this account. */
-export function isLinkedFrom(page: Set<LinkKey>, platform: Platform, url: string, label: string): boolean {
-  return confirmOnPage(page, { platform, url, label }) !== null;
-}
-
 export interface SiteCheck {
   status: "ok" | "blocked" | "failed";
   /** The account links on the page, sorted; empty unless `ok`. */

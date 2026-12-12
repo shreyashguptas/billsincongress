@@ -10,12 +10,12 @@
  * Getting that wrong fails silently in the direction that looks fine: the timer
  * simply never fires and the spinner runs to the proxy's three-minute cap,
  * which is the behaviour this exists to end. Nothing else in the suite would
- * notice. Hence two layers here — the policy is exercised directly, and the
- * provider is read to confirm it still wires that policy up the same way.
+ * notice. Hence this test reads the provider to confirm it still wires that
+ * policy up the same way.
  *
  * The provider cannot be imported: it is a client component pulling in React
- * and Convex, neither of which loads under `tsx`. So the structural half reads
- * it as text, as `answer-provider.test.ts` already does for the `done` frame.
+ * and Convex, neither of which loads under `tsx`. So it is read as text, as
+ * `answer-provider.test.ts` already does for the `done` frame.
  *
  * Run with: `pnpm test`.
  */
@@ -42,75 +42,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const source = readFileSync(join(here, 'answer-provider.tsx'), 'utf8');
 
 // ---------------------------------------------------------------------------
-// The policy, as the provider applies it: a virtual clock fed a frame sequence.
-// ---------------------------------------------------------------------------
-
-const STALL_MS = 45_000;
-
-type Frame = { event: 'work' | 'delta' | 'done' | 'keepalive'; atMs: number };
-
-/** Whether the watchdog would have fired, given frames arriving at these times. */
-function stalls(frames: Frame[], endMs: number): boolean {
-  let lastProgress = 0;
-  for (const f of frames) {
-    if (f.atMs - lastProgress >= STALL_MS) return true;
-    // Only what the reader can see resets it. A keep-alive deliberately does
-    // not, which is the whole point.
-    if (f.event === 'work' || f.event === 'delta') lastProgress = f.atMs;
-    if (f.event === 'done') return false;
-  }
-  return endMs - lastProgress >= STALL_MS;
-}
-
-it('gives up when nothing visible has happened for the whole window', () => {
-  assert.equal(stalls([], 46_000), true);
-});
-
-it('is not held open by keep-alives, which show the reader nothing', () => {
-  // The regression that matters: a comment every ten seconds for a minute.
-  const frames: Frame[] = [10, 20, 30, 40, 50, 60].map((s) => ({
-    event: 'keepalive' as const,
-    atMs: s * 1000,
-  }));
-  assert.equal(stalls(frames, 60_000), true);
-});
-
-it('never cuts off an answer that keeps producing text, however long it runs', () => {
-  // Five minutes of steady output. Far past the window, never stalled.
-  const frames: Frame[] = [];
-  for (let s = 30; s <= 300; s += 30) frames.push({ event: 'delta', atMs: s * 1000 });
-  frames.push({ event: 'done', atMs: 300_500 });
-  assert.equal(stalls(frames, 301_000), false);
-});
-
-it('counts work steps as progress, not just answer text', () => {
-  const frames: Frame[] = [
-    { event: 'work', atMs: 30_000 },
-    { event: 'work', atMs: 65_000 },
-    { event: 'done', atMs: 80_000 },
-  ];
-  assert.equal(stalls(frames, 80_000), false);
-});
-
-it('gives up on a long silence even after a good start', () => {
-  // Work steps, then the final generation hangs. The reported failure shape.
-  const frames: Frame[] = [
-    { event: 'work', atMs: 2_000 },
-    { event: 'delta', atMs: 5_000 },
-    { event: 'keepalive', atMs: 15_000 },
-    { event: 'keepalive', atMs: 25_000 },
-    { event: 'keepalive', atMs: 35_000 },
-    { event: 'keepalive', atMs: 45_000 },
-  ];
-  assert.equal(stalls(frames, 51_000), true);
-});
-
-it('does not fire once the answer has arrived', () => {
-  assert.equal(stalls([{ event: 'done', atMs: 1_000 }], 600_000), false);
-});
-
-// ---------------------------------------------------------------------------
-// The wiring, so the policy above cannot drift away from the provider.
+// The wiring: the provider still applies the policy described at the top.
 // ---------------------------------------------------------------------------
 
 it('arms the watchdog before the request, not after the first frame', () => {

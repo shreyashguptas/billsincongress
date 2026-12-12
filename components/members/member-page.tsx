@@ -12,12 +12,6 @@ import { Arrow } from '@/components/brand/arrow';
 
 const PARTY_NAMES: Record<string, string> = { D: 'Democrat', R: 'Republican', I: 'Independent', L: 'Libertarian' };
 
-function ordinal(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
-}
-
 /**
  * "Representative · California's 12th district", "Senator · New York". An
  * eyebrow label, so its words stay plain (brand.md, "Term": a dotted word
@@ -30,7 +24,7 @@ function SeatLine({ member }: { member: MemberPageData['member'] }) {
   if (member.district === 0) return <>Representative · {state}, at large</>;
   return (
     <>
-      Representative · {state}&rsquo;s {ordinal(member.district)} district
+      Representative · {state}&rsquo;s {formatCongressOrdinal(member.district)} district
     </>
   );
 }

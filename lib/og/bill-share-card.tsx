@@ -3,7 +3,7 @@ import type { Bill } from '@/lib/types/bill';
 import { proposesAmendment } from '@/lib/utils/bill-stages';
 import { CardFrame, StageHeadline, StageTrack } from './card-parts';
 
-export { shareCardFonts, stageNote as shareCardStageNote } from './card-parts';
+export { shareCardFonts } from './card-parts';
 
 /**
  * The picture a bill's link unfurls into — in iMessage, WhatsApp, Slack, email
@@ -20,10 +20,7 @@ export { shareCardFonts, stageNote as shareCardStageNote } from './card-parts';
  * travels"): an adopted resolution is finished, not part-way to law.
  */
 export function BillShareCard({ bill }: { bill: Bill }): ReactElement {
-  const stage =
-    typeof bill.progress_stage === 'string'
-      ? parseInt(bill.progress_stage, 10)
-      : bill.progress_stage;
+  const stage = bill.progress_stage;
   // A proposed constitutional amendment's road ends at the states, not law.
   const amendment = proposesAmendment(bill.bill_type, bill.title);
 

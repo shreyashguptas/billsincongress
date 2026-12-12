@@ -7,14 +7,14 @@ import { analytics } from "@/lib/analytics";
 import { markSignupCelebrationPending } from "./welcome-new-user";
 
 interface GoogleButtonProps {
-  redirectTo?: string;
-  label?: string;
+  redirectTo: string;
+  label: string;
   celebrateOnReturn?: boolean;
 }
 
 export function GoogleButton({
-  redirectTo = "/account",
-  label = "Continue with Google",
+  redirectTo,
+  label,
   celebrateOnReturn = false,
 }: GoogleButtonProps) {
   const { signIn } = useAuthActions();
@@ -24,11 +24,9 @@ export function GoogleButton({
     setBusy(true);
     try {
       // Convex SITE_URL is the prod website. For local dev, we want OAuth to
-      // come back to localhost, so resolve `redirectTo` against the current
-      // origin and pass an absolute URL.
-      const absolute = redirectTo.startsWith("http")
-        ? redirectTo
-        : new URL(redirectTo, window.location.origin).toString();
+      // come back to localhost, so resolve `redirectTo` (a safeRedirect path)
+      // against the current origin and pass an absolute URL.
+      const absolute = new URL(redirectTo, window.location.origin).toString();
       // Capture intent before the full-page OAuth redirect; completion is
       // attributed after return by PostHogAuthSync.
       const intent = celebrateOnReturn ? "sign_up" : "sign_in";

@@ -2,7 +2,7 @@
  * The answer model's reasoning setting. Run with: `pnpm test`.
  */
 import assert from "node:assert/strict";
-import { ANSWER_MAX_TOKENS, REASONING_HEADROOM_TOKENS, reasoningConfig } from "./reasoning";
+import { reasoningConfig } from "./reasoning";
 
 let passed = 0;
 const failures: string[] = [];
@@ -44,15 +44,9 @@ it("uses the default effort on a typo instead of sending one OpenRouter refuses"
   }
 });
 
-it("leaves the answer its full budget on top of the reasoning", () => {
-  assert.equal(ANSWER_MAX_TOKENS, 2048);
-  assert.ok(REASONING_HEADROOM_TOKENS >= ANSWER_MAX_TOKENS);
-});
-
 if (failures.length > 0) {
   console.error(`convex/reasoning.test.ts — ${passed} passed, ${failures.length} failed`);
   console.error(failures.join("\n"));
   process.exit(1);
 }
 console.log(`convex/reasoning.test.ts — ${passed} passed`);
-export {};

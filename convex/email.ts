@@ -20,18 +20,6 @@ import { EmailSendError, sendEmail } from "./posthogEmail";
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAYS_MS = [60_000, 10 * 60_000];
 
-/**
- * Real readers get alert mail only on a deployment that opts in with
- * ALERT_EMAILS_LIVE=true, so a dev deployment holding a copy of production
- * users can never email them. Everywhere else the send is logged and skipped.
- *
- * Billing notices are not gated: they fire only on a real Stripe event for
- * that deployment's own Stripe account, so they reach whoever just paid.
- */
-export function alertEmailsLive(): boolean {
-  return process.env.ALERT_EMAILS_LIVE === "true";
-}
-
 export const deliver = internalAction({
   args: {
     stream: v.union(v.literal("alerts"), v.literal("billing")),
@@ -43,7 +31,12 @@ export const deliver = internalAction({
   },
   handler: async (ctx, args) => {
     const { attempt = 1, stream, ...email } = args;
-    if (stream === "alerts" && !alertEmailsLive()) {
+    // Real readers get alert mail only on a deployment that opts in with
+    // ALERT_EMAILS_LIVE=true, so a dev deployment holding a copy of production
+    // users can never email them. Everywhere else the send is logged and skipped.
+    // Billing notices are not gated: they fire only on a real Stripe event for
+    // that deployment's own Stripe account, so they reach whoever just paid.
+    if (stream === "alerts" && process.env.ALERT_EMAILS_LIVE !== "true") {
       console.log(`[alert emails off] would send "${email.subject}"`);
       return { sent: false as const, reason: "not_live" as const };
     }

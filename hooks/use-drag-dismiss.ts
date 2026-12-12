@@ -34,7 +34,7 @@ export interface DragDismissOptions {
   /** Axis the surface leaves along. A function is read when a press begins. */
   axis: DragAxis | (() => DragAxis);
   /** +1 if it leaves toward +axis (down, right), -1 toward −axis (up, left). */
-  direction: 1 | -1 | (() => 1 | -1);
+  direction: 1 | -1;
   /** The element that moves. */
   surface: () => HTMLElement | null;
   /** A scrim to fade with the drag, if there is one. */
@@ -177,7 +177,7 @@ export function useDragDismiss(opts: DragDismissOptions) {
     cleanup.current?.();
     const rect = el.getBoundingClientRect();
     const axis = typeof o.current.axis === 'function' ? o.current.axis() : o.current.axis;
-    const dir = typeof o.current.direction === 'function' ? o.current.direction() : o.current.direction;
+    const dir = o.current.direction;
     const along = axis === 'y' ? e.clientY : e.clientX;
     const across = axis === 'y' ? e.clientX : e.clientY;
     state.current = {

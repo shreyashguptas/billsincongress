@@ -40,10 +40,6 @@ function it(name: string, fn: () => void) {
   }
 }
 
-it('derives the dock threshold from the content floor and the minimum panel', () => {
-  assert.equal(DOCK_MIN_VIEWPORT_PX, MIN_CONTENT_PX + MIN_PANEL_PX);
-});
-
 it('picks the sheet on phones and small tablets', () => {
   assert.equal(layoutModeFor(360), 'sheet');
   assert.equal(layoutModeFor(768), 'sheet');

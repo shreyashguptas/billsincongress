@@ -473,8 +473,10 @@ Patterns that appear on more than one page:
   In short: a sentence built from the title only said the title again, so a single
   `.meta` line under a `line` rule says there is no plain-language summary yet (for
   a measure that expired with its Congress, that Congress did not publish one) and
-  links down to "What the record says". Then the status card, then the actions (PDF,
-  Save, alerts).
+  links down to "What the record says". Under that, for the test arm of the
+  `bill-page-ask-top` experiment only, "Ask about this bill" (an eyebrow h2) and the ask band's
+  three starter pills in a wrapping row, under a `line` rule (`AskBillTop`). Then the status card,
+  then the actions (PDF, Save, alerts).
   Below the hero, one hairline-ruled section each, each with an h2: the summary
   ("What this law does" / "What this bill would do"), which starts after the
   lead sentence under the eyebrow "More from the summary", so no sentence is
@@ -484,6 +486,9 @@ Patterns that appear on more than one page:
   "Expired when the 118th Congress ended"), never its length, which is the status
   card's one number;
   the sponsor; then cosponsors, peers, "Keep reading", Words to know and the ask band.
+  For the test arm of the `bill-page-what-next` experiment only, a "What next" section
+  sits between the summary and the journey (see "What next" below), and the sponsor's name
+  and the topic tag in the header are underlined links to the member page and the topic page.
 - **Status panel** (bill page, "Where it stands"): `rounded-lg`, raised, the
   stage in `display-sm` with its glyph (its name plain, not a `Term`: the line under it
   explains it), then one always-visible
@@ -562,6 +567,17 @@ Patterns that appear on more than one page:
   resolution gets no stage link: every stage page is worded for the road to law. The
   heading is "More <topic> bills"; a measure with no topic yet shows only the links, under "Where
   this bill sits" ("this resolution" on a resolution, from `billNoun`).
+
+- **What next** (bill page, test arm of `bill-page-what-next` only,
+  `components/bills/bill-what-next.tsx`): right after the summary, under a `line` rule, the
+  eyebrow h2 "What next", then two short lists side by side from `lg` (stacked on a phone):
+  "More from <sponsor>" (their three newest other bills of the Congress) and "More on <topic>"
+  (three of the topic's most recently acted on, never one already in the first list), each an
+  h3 in Newsreader at 22/32. Rows are the "Keep reading" row (number in `ink-2` mono, title in
+  `ink`, stage dot and name). Under each list one underlined text link: "All bills by <sponsor>
+  in this Congress →" to the bills list filtered to that sponsor and Congress (the whole set the
+  three come from; the member page shows only the newest ten), and "All <topic> bills →" to the
+  topic page, shown only when that page exists. Never a count. A bill with neither list shows no section.
 
 - **Official accounts** (the sponsor's box on a bill page, `components/bills/member-accounts.tsx`):
   under the sponsor's facts, a "Official accounts" eyebrow and a hairline-ruled list, one row per

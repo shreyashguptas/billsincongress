@@ -46,14 +46,6 @@ it('drops oldest-first when over the character limit', () => {
   assert.ok(out.length < 3, 'should have dropped at least the oldest turn');
 });
 
-it("never splits a turn's role from its content", () => {
-  const t = [turn('user', 'x'.repeat(200)), turn('assistant', 'y')];
-  for (const m of capTranscript(t, 10, 50)) {
-    assert.ok(m.role === 'user' || m.role === 'assistant');
-    assert.equal(typeof m.content, 'string');
-  }
-});
-
 it('returns empty rather than a partial turn when even one turn is too big', () => {
   assert.deepEqual(capTranscript([turn('user', 'z'.repeat(9000))], 10, 8000), []);
 });

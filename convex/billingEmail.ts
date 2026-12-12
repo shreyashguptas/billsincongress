@@ -17,7 +17,6 @@ import {
   C,
   CARD,
   SANS,
-  emailDocument,
   escapeHtml,
   footer,
   masthead,
@@ -52,7 +51,7 @@ interface Copy {
   /** Drawn as a list with spectrum dots — the welcome email's two features. */
   features?: string[];
   paragraphs: string[];
-  button?: { label: string; href: string };
+  button: { label: string; href: string };
 }
 
 /**
@@ -194,7 +193,7 @@ export function renderBillingEmail(notice: BillingNotice, ctx: BillingEmailConte
 ${masthead(copy.eyebrow)}
 <tr><td style="padding:24px 28px 0;">${pill(copy.state.label, TONE[copy.state.tone])}</td></tr>
 ${body}
-${copy.button ? buttonHtml(copy.button.label, copy.button.href) : ""}
+${buttonHtml(copy.button.label, copy.button.href)}
 ${footer(`You get this because you have a ${BRAND} account with a Pro subscription. Receipts and invoices come from Stripe. Questions: <a href="mailto:hi@billsincongress.com" style="color:${C.muted};">hi@billsincongress.com</a>`)}
 </table>
 </td></tr>
@@ -203,10 +202,10 @@ ${footer(`You get this because you have a ${BRAND} account with a Pro subscripti
 
   const text = [
     ...[copy.paragraphs[0], ...(copy.features ?? []).map((f) => `- ${f}`), ...copy.paragraphs.slice(1)].flatMap((p) => [p, ""]),
-    ...(copy.button ? [`${copy.button.label}: ${copy.button.href}`, ""] : []),
+    `${copy.button.label}: ${copy.button.href}`, "",
     "---",
     `You get this because you have a ${BRAND} account with a Pro subscription. Receipts and invoices come from Stripe. Questions: hi@billsincongress.com`,
   ].join("\n");
 
-  return { subject: copy.subject, html: emailDocument(copy.subject, bodyHtml), bodyHtml, text };
+  return { subject: copy.subject, bodyHtml, text };
 }

@@ -23,8 +23,6 @@ interface PodcastPromoProps {
   placement: PodcastPromoPlacement;
   /** `full` = art + heading + pitch + buttons. `compact` = slim end-of-article row. */
   variant?: 'full' | 'compact';
-  /** Override the small uppercase label above the title. */
-  eyebrow?: string;
   /** Present only when the promo sits on a bill detail page. */
   billId?: string;
 }
@@ -32,7 +30,6 @@ interface PodcastPromoProps {
 export default function PodcastPromo({
   placement,
   variant = 'full',
-  eyebrow,
   billId,
 }: PodcastPromoProps) {
   const trackClick = (platform: 'spotify' | 'apple') =>
@@ -54,7 +51,7 @@ export default function PodcastPromo({
           className="h-auto w-20 shrink-0 rounded-md border border-line sm:w-24"
         />
         <div className="min-w-0">
-          <p className="label-eyebrow mb-1.5">{eyebrow ?? 'Before you go'}</p>
+          <p className="label-eyebrow mb-1.5">Before you go</p>
           <p className="font-serif text-title font-medium text-ink">
             {PODCAST.title}
           </p>
@@ -101,7 +98,7 @@ export default function PodcastPromo({
         className="h-auto w-40 shrink-0 rounded-md border border-line sm:w-48"
       />
       <div className="max-w-xl">
-        <p className="label-eyebrow mb-3">{eyebrow ?? 'From our podcast'}</p>
+        <p className="label-eyebrow mb-3">From our podcast</p>
         <h2 className="text-display-sm text-ink sm:text-display-md">
           {PODCAST.title}
         </h2>

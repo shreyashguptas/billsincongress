@@ -90,10 +90,7 @@ export function CompactBillCard({
  * an adopted resolution fills a three- or four-step track, not 3 of 7.
  */
 export default function BillCard({ bill, hideTopic = false, date }: BillCardProps) {
-  const stage =
-    typeof bill.progress_stage === 'string'
-      ? parseInt(bill.progress_stage, 10)
-      : bill.progress_stage;
+  const stage = bill.progress_stage;
 
   const track = () =>
     analytics.billCardClicked({

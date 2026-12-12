@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import Link from 'next/link';
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import {
   ArrowRight,
   Bookmark,
@@ -13,7 +13,6 @@ import {
   User,
 } from 'lucide-react';
 
-import { sharedViewport } from '../shared-metadata';
 import { SubscribePanel } from '@/components/pro/subscribe-panel';
 import { PlanCompareSkeleton } from '@/components/pro/plan-compare';
 import {
@@ -28,8 +27,6 @@ import {
   MAX_ALERTS_PER_USER,
   PRO_CHAT_DAILY_LIMIT,
 } from '@/convex/plan';
-
-export const viewport: Viewport = sharedViewport;
 
 export const metadata: Metadata = {
   title: 'Pro',

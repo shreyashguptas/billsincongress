@@ -249,10 +249,6 @@ export type TermId = keyof typeof TERMS;
 
 export const TERM_IDS = Object.keys(TERMS) as TermId[];
 
-export function getTerm(id: TermId): TermEntry {
-  return TERMS[id];
-}
-
 /** The anchor of a word on the Learn page. */
 export function termHref(id: TermId): string {
   return `/learn#word-${id}`;

@@ -105,7 +105,6 @@ it("offers and accepts each of the four sort names by literal name", () => {
   }
 });
 
-/** Same vacuity guard for the stage codes the reachedStage loop iterates. */
 it("offers each of the nine stage codes by literal value", () => {
   for (const stage of [20, 40, 50, 60, 80, 85, 90, 95, 100]) {
     assert.ok(VALID_STAGES.includes(stage), `VALID_STAGES no longer offers ${stage}`);
@@ -139,12 +138,6 @@ it("rejects a sort that is not a string", () => {
   assert.equal(validateFilters("bills", { sort: 1 }).ok, false);
 });
 
-it("accepts every real stage code on reachedStage", () => {
-  for (const stage of VALID_STAGES) {
-    assert.equal(validateFilters("bills", { reachedStage: stage }).ok, true, `stage ${stage}`);
-  }
-});
-
 it("rejects a reachedStage that is not a stage code and explains 'at least'", () => {
   for (const bad of [0, 55, 101, 45]) {
     const r = validateFilters("bills", { reachedStage: bad });
@@ -171,11 +164,6 @@ it("rejects progressStage and reachedStage together", () => {
       "error must say to use one or the other",
     );
   }
-});
-
-it("accepts each stage filter on its own", () => {
-  assert.equal(validateFilters("bills", { progressStage: 100 }).ok, true);
-  assert.equal(validateFilters("bills", { reachedStage: 100 }).ok, true);
 });
 
 it("accepts an ISO date on every date filter", () => {

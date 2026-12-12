@@ -9,6 +9,8 @@
  * were both untestable while they lived inside a React component.
  */
 
+import { topicSlug } from './hubs';
+
 export interface Source {
   handle: string;
   kind: 'db' | 'web';
@@ -16,14 +18,6 @@ export interface Source {
   id: string;
   label: string;
   href: string | null;
-}
-
-/** Matches `topicSlug` in lib/hubs.ts — topic links must resolve to real hubs. */
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 export function toSource(handle: string): Source {
@@ -64,7 +58,7 @@ export function toSource(handle: string): Source {
         dataset,
         id: name,
         label: name,
-        href: `/bills/topic/${slugify(name)}`,
+        href: `/bills/topic/${topicSlug(name)}`,
       };
     }
 
@@ -116,8 +110,7 @@ export function toSources(handles: string[]): Source[] {
 
 /**
  * A web result the model was shown. Shape mirrors what `searchWeb` in
- * convex/answer.ts mints; `components/answers/source-list.tsx` re-exports this
- * so its existing importers keep their import path.
+ * convex/answer.ts mints.
  */
 export interface WebSource {
   handle: string;

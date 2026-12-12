@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { stageFill } from '@/components/brand/status';
 import { analytics } from '@/lib/analytics';
 import { cn } from '@/lib/utils';
-import { getTerm, termHref, termify, type TermId } from '@/lib/glossary';
+import { TERMS, termHref, termify, type TermEntry, type TermId } from '@/lib/glossary';
 
 /**
  * A civics word with its plain meaning one tap away (documentation/brand.md,
@@ -51,7 +51,7 @@ export function Term({
   /** The whole of its label, alone on its line: a 44px target on touch. */
   standalone?: boolean;
 }) {
-  const entry = getTerm(id);
+  const entry: TermEntry = TERMS[id];
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const titleId = useId();

@@ -12,6 +12,7 @@
  * Pure module (no Convex imports) so it carries unit tests
  * (convex/memberAccountsParse.test.ts).
  */
+import { isOfficialHost } from "./memberAccountsVerify";
 
 export const PLATFORMS = ["x", "facebook", "instagram", "youtube"] as const;
 export type Platform = (typeof PLATFORMS)[number];
@@ -175,20 +176,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** An official site, only when it is https on a house.gov or senate.gov host. */
 export function officialWebsite(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  try {
-    const url = new URL(raw);
-    const host = url.hostname.toLowerCase();
-    const official =
-      host === "house.gov" ||
-      host.endsWith(".house.gov") ||
-      host === "senate.gov" ||
-      host.endsWith(".senate.gov");
-    if (!official || url.protocol !== "https:") return undefined;
-    return url.toString().replace(/\/$/, "");
-  } catch {
-    return undefined;
-  }
+  if (typeof raw !== "string" || !isOfficialHost(raw)) return undefined;
+  return new URL(raw).toString().replace(/\/$/, "");
 }
 
 export interface BuildResult {

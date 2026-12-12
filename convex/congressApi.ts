@@ -15,7 +15,7 @@ import {
   EXTRA_COMPLETE,
   EXTRA_SPONSOR_IDENTITY,
   EXTRA_COSPONSORS,
-} from "./sync";
+} from "./syncStatus";
 import { cosponsorRows, type CosponsorRow } from "./cosponsors";
 import { COSPONSORS_BACKFILL } from "./afterDeploy";
 import { calculateBillStage, stageDateFor } from "./billStage";
@@ -2053,19 +2053,6 @@ export const backfillCosponsors = internalAction({
       }
       return { done: true, fixedThisRun, pausedForRateLimit: false };
     }
-  },
-});
-
-/**
- * Kick off the sponsor backfill from the CLI:
- *   pnpm exec convex run congressApi:triggerRecomputeAllSponsors
- *
- * Internal-only — the cascade paginates every bill in every congress.
- */
-export const triggerRecomputeAllSponsors = internalAction({
-  args: {},
-  handler: async (ctx): Promise<{ congresses: number[] }> => {
-    return await ctx.runAction(internal.congressApi.recomputeAllSponsors);
   },
 });
 

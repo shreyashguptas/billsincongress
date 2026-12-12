@@ -112,8 +112,6 @@ export function footer(html: string): string {
 
 export interface RenderedEmail {
   subject: string;
-  /** A complete HTML document, for previews and any sender that wants one. */
-  html: string;
   /**
    * The same email without the document shell (what sits inside <body>).
    * PostHog wraps an email's HTML in its own document, so this is what is
@@ -130,14 +128,6 @@ export function escapeHtml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-/** Wraps an email body in a complete HTML document. */
-export function emailDocument(subject: string, bodyHtml: string): string {
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:${C.ground};">
-${bodyHtml}</body></html>`;
 }
 
 /** Hidden preview line mail clients show next to the subject. */

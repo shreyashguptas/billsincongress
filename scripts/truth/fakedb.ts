@@ -28,6 +28,7 @@
  * use it skip cleanly when .truth-cache is absent.
  */
 import { readFileSync, existsSync } from "node:fs";
+import { sponsorNameRows } from "../../convex/sponsorLookup";
 import { join } from "node:path";
 
 const CACHE_DIR = ".truth-cache";
@@ -132,7 +133,7 @@ function compareByFields(fields: string[]) {
 // Index range builder — the `q` passed to withIndex.
 // ---------------------------------------------------------------------------
 
-type Bound = { op: "eq" | "gt" | "gte" | "lt" | "lte"; field: string; value: unknown };
+type Bound = { op: "eq" | "gt" | "gte" | "lt"; field: string; value: unknown };
 
 class IndexRangeBuilder {
   readonly bounds: Bound[] = [];
@@ -169,11 +170,6 @@ class IndexRangeBuilder {
     this.bounds.push({ op: "lt", field, value });
     return this;
   }
-  lte(field: string, value: unknown) {
-    this.assertField(field, "lte");
-    this.bounds.push({ op: "lte", field, value });
-    return this;
-  }
 }
 
 function matchesBounds(row: Row, bounds: Bound[]): boolean {
@@ -183,7 +179,6 @@ function matchesBounds(row: Row, bounds: Bound[]): boolean {
     if (b.op === "gt" && c <= 0) return false;
     if (b.op === "gte" && c < 0) return false;
     if (b.op === "lt" && c >= 0) return false;
-    if (b.op === "lte" && c > 0) return false;
   }
   return true;
 }
@@ -221,6 +216,41 @@ class SearchFilterBuilder {
 // Query
 // ---------------------------------------------------------------------------
 
+const sortedCache = new WeakMap<Row[], Map<string, Row[]>>();
+const groupedCache = new WeakMap<Row[], Map<string, Map<string, Row[]>>>();
+
+/** A table's rows in index order, sorted once per table and index. */
+function sortedIndex(all: Row[], name: string, fields: string[]): Row[] {
+  let byIndex = sortedCache.get(all);
+  if (!byIndex) sortedCache.set(all, (byIndex = new Map()));
+  let rows = byIndex.get(name);
+  if (!rows) byIndex.set(name, (rows = [...all].sort(compareByFields(fields))));
+  return rows;
+}
+
+/** Distinct per type, as Convex compares types before values. */
+function groupKey(v: unknown): string {
+  return `${typeRank(v)}:${String(v)}`;
+}
+
+/** The index's rows split by their first field's value, each part still in index order. */
+function groupedIndex(all: Row[], name: string, fields: string[]): Map<string, Row[]> {
+  let byIndex = groupedCache.get(all);
+  if (!byIndex) groupedCache.set(all, (byIndex = new Map()));
+  let groups = byIndex.get(name);
+  if (!groups) {
+    groups = new Map();
+    for (const row of sortedIndex(all, name, fields)) {
+      const key = groupKey(row[fields[0]]);
+      const part = groups.get(key);
+      if (part) part.push(row);
+      else groups.set(key, [row]);
+    }
+    byIndex.set(name, groups);
+  }
+  return groups;
+}
+
 class FakeQuery {
   private rows: Row[];
   private direction: "asc" | "desc" = "asc";
@@ -245,9 +275,14 @@ class FakeQuery {
     }
     const builder = new IndexRangeBuilder(fields, name);
     if (fn) fn(builder);
-    this.rows = this.all
-      .filter((r) => matchesBounds(r, builder.bounds))
-      .sort(compareByFields(fields));
+    // Same rows in the same order as filtering and sorting the whole table,
+    // read from a per-index copy sorted once (and grouped by the first field
+    // for an equality on it), so a test can run a handler for every bill.
+    const sorted = sortedIndex(this.all, name, fields);
+    const first = builder.bounds[0];
+    const candidates =
+      first?.op === "eq" ? (groupedIndex(this.all, name, fields).get(groupKey(first.value)) ?? []) : sorted;
+    this.rows = candidates.filter((r) => matchesBounds(r, builder.bounds));
     this.ordered = true;
     return this;
   }
@@ -300,11 +335,6 @@ class FakeQuery {
   async first(): Promise<Row | null> {
     return this.materialise()[0] ?? null;
   }
-  async unique(): Promise<Row | null> {
-    const rows = this.materialise();
-    if (rows.length > 1) throw new Error(`unique() matched ${rows.length} rows`);
-    return rows[0] ?? null;
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -327,14 +357,6 @@ export class FakeDb {
       );
     }
     return new FakeQuery(table, rows, this.schema);
-  }
-
-  async get(id: string): Promise<Row | null> {
-    for (const rows of Object.values(this.tables)) {
-      const hit = rows.find((r) => r._id === id);
-      if (hit) return hit;
-    }
-    return null;
   }
 
   rowsOf(table: string): Row[] {
@@ -406,6 +428,25 @@ export function loadFakeCtx(
   const schema = parseSchema(readFileSync(SCHEMA_PATH, "utf8"));
   const loaded: Record<string, Row[]> = {};
   for (const t of tables) loaded[t] = readTable(t);
+  // Derived, not dumped: the names the sponsor filter looks members up by are
+  // written from the member rows (mutations.writeCongressSponsors), so the fake
+  // builds them the same way rather than trusting a copy that could lag.
+  if (loaded.congressSponsors && !loaded.congressSponsorNames) {
+    loaded.congressSponsorNames = derivedSponsorNames(loaded.congressSponsors);
+  }
   cached = { db: new FakeDb(loaded, schema) };
   return cached;
+}
+
+/** congressSponsorNames as writeCongressSponsors writes it, from the member rows. */
+export function derivedSponsorNames(sponsors: Row[]): Row[] {
+  const congresses = [...new Set(sponsors.map((r) => r.congress as number))].sort((a, b) => a - b);
+  let n = 0;
+  return congresses.flatMap((congress) =>
+    sponsorNameRows(congress, sponsors.filter((r) => r.congress === congress) as never).map((row) => ({
+      ...row,
+      _id: `derived-name-${n}`,
+      _creationTime: n++,
+    })),
+  );
 }

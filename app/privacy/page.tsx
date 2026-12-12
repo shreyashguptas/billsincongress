@@ -1,9 +1,6 @@
 import Link from 'next/link';
-import { sharedViewport } from '../shared-metadata';
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { LegalPage, Section, ExternalLink } from '@/components/legal/section';
-
-export const viewport: Viewport = sharedViewport;
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -85,6 +82,9 @@ export default function PrivacyPage() {
           find confusing design and bugs. Replay hides what you type into
           form fields, and if you have an account it hides your name, email
           address and profile photo wherever the site shows them.
+          When we test two versions of a page against each other, PostHog
+          also picks which one you see, using the same anonymous ID it
+          gives your browser, and records which version that was.
         </p>
         <p>
           Some of what you type is included in that analytics data. When
@@ -113,8 +113,9 @@ export default function PrivacyPage() {
         <p>
           On bill pages and member pages we record a few clicks by name:
           opening a member&rsquo;s page from a bill, opening one of a
-          member&rsquo;s official accounts or their website, and showing
-          all of a bill&rsquo;s cosponsors. Each records the bill or member
+          member&rsquo;s official accounts or their website, showing
+          all of a bill&rsquo;s cosponsors, and following one of the
+          suggested bills or lists on a bill page. Each records the bill or member
           involved, where on the page you clicked and, for an account,
           which one (X, Facebook, Instagram, YouTube or the member&rsquo;s
           website). They carry nothing else about you.

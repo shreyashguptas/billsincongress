@@ -6,14 +6,10 @@ import { CompactBillCard } from '@/components/bills/bill-card';
 import type { AnswerBlock } from '@/lib/answer-entities';
 import { billTypeOfLabel } from '@/lib/utils/bill-stages';
 import { billNoun } from '@/lib/seo';
-import { sponsorSurname } from '@/lib/answer-bill-links';
+import { sponsorSurname, str } from '@/lib/answer-bill-links';
 
 /** The per-bill display projection the server echoes back on `done`. */
 export type EntityDisplay = Record<string, Record<string, unknown>>;
-
-function str(v: unknown): string | undefined {
-  return typeof v === 'string' && v !== '' ? v : undefined;
-}
 
 /**
  * Renders a resolved entity directive (spec §6.6). Bills reuse the site's own

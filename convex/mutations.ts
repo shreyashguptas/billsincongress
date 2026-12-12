@@ -23,6 +23,7 @@ import { chamberOf } from "./chamber";
 import { EXTRA_COSPONSORS, EXTRA_SPONSOR_IDENTITY } from "./syncStatus";
 import { cosponsorSortKey, cosponsorsFingerprint } from "./cosponsors";
 import { buildSponsorRows } from "./catalog/sponsorName";
+import { sponsorNameRows } from "./sponsorLookup";
 import type { SponsorBill } from "./catalog/sponsorName";
 import { queueForIndexNow } from "./indexNow";
 import { computeBaseRateBuckets, MS_PER_DAY } from "./baseRates";
@@ -868,6 +869,17 @@ export const writeCongressSponsors = internalMutation({
         sponsorBioguideId: s.sponsorBioguideId,
         spellings: s.spellings,
       });
+    }
+    // The names a sponsor filter looks members up by (convex/sponsorLookup.ts),
+    // replaced in the same transaction, so the lookup never points at a row
+    // this mutation removed.
+    const staleNames = await ctx.db
+      .query("congressSponsorNames")
+      .withIndex("by_congress", (q) => q.eq("congress", args.congress))
+      .take(50000);
+    for (const doc of staleNames) await ctx.db.delete(doc._id);
+    for (const row of sponsorNameRows(args.congress, args.sponsors)) {
+      await ctx.db.insert("congressSponsorNames", row);
     }
   },
 });

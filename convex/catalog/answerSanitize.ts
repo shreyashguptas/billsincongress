@@ -194,9 +194,7 @@ const SENTENCE_NARRATION: RegExp[] = [
   /^i have (?:the|a|all|everything|what)\b/,
   /^(?:now )?let(?:'s| me| us)\b/,
   /^actually,\s*let\b/,
-  // Same rule as WAIT_NARRATION: only when a break follows, because 14 bill
-  // titles and 87 summaries in the corpus are about wait times.
-  /^wait\s*[,.:;!?…—–-]/,
+  WAIT_NARRATION,
   /^i(?:'ll| will| need to| should| can now)\b/,
   /^(?:ok|okay|right|good)[,.]\s/,
   /^(?:first|next|now)[,]\s+i\b/,

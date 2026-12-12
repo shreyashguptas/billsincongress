@@ -11,22 +11,6 @@ import {
   classifySyncState,
 } from "./syncStatus";
 
-// Re-exported so congressApi.ts keeps importing these from "./sync".
-export {
-  SYNC_DETAIL,
-  SYNC_ACTIONS,
-  SYNC_SUBJECTS,
-  SYNC_SUMMARIES,
-  SYNC_TEXT,
-  SYNC_COMPLETE,
-  EXTRA_LEGISLATIVE_SUBJECTS,
-  EXTRA_TEXT_VERSIONS,
-  EXTRA_COMPLETE,
-  EXTRA_SPONSOR_IDENTITY,
-  EXTRA_COSPONSORS,
-  getMissingEndpoints,
-} from "./syncStatus";
-
 // Derives the bitmask by probing all 4 sub-tables. Used by the repair path for
 // legacy bills with no `syncedEndpoints` (`isLegacy` branch of
 // repairIncompleteBills).

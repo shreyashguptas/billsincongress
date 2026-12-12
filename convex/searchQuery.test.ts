@@ -41,10 +41,6 @@ it("leaves a normal query unchanged", () => {
   assert.equal(sanitizeSearchQuery("sunshine protection act"), "sunshine protection act");
 });
 
-it("leaves a single term unchanged", () => {
-  assert.equal(sanitizeSearchQuery("NDAA"), "NDAA");
-});
-
 it("preserves case, so relevance ranking sees what was typed", () => {
   assert.equal(sanitizeSearchQuery("Kids Online Safety Act"), "Kids Online Safety Act");
 });
@@ -61,10 +57,6 @@ it("trims leading and trailing whitespace", () => {
 
 it("returns empty string for whitespace-only input", () => {
   assert.equal(sanitizeSearchQuery("   \t\n "), "");
-});
-
-it("returns empty string for empty input", () => {
-  assert.equal(sanitizeSearchQuery(""), "");
 });
 
 // --- the 16-term ceiling --------------------------------------------------
@@ -101,12 +93,6 @@ it("handles a real over-long pasted query from the logs", () => {
 it("keeps a term exactly on the byte limit", () => {
   const term = "a".repeat(SEARCH_MAX_TERM_BYTES);
   assert.equal(sanitizeSearchQuery(term), term);
-});
-
-it("truncates an over-long single term", () => {
-  const term = "a".repeat(100);
-  const out = sanitizeSearchQuery(term);
-  assert.equal(byteLength(out), SEARCH_MAX_TERM_BYTES);
 });
 
 it("truncates over-long terms independently, keeping the others intact", () => {

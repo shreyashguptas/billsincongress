@@ -35,7 +35,7 @@ it("the reset email says it is a reset, not a sign-up", () => {
 });
 
 it("reads the same with remote content blocked (Apple Mail Privacy Protection)", () => {
-  const { html } = renderCodeEmail("verify", "042917");
+  const { bodyHtml: html } = renderCodeEmail("verify", "042917");
   for (const remote of ["<img", "<link", "@import", "@font-face", "url(", "background-image"]) {
     assert.ok(!html.toLowerCase().includes(remote), remote);
   }
@@ -44,7 +44,6 @@ it("reads the same with remote content blocked (Apple Mail Privacy Protection)",
 it("sends PostHog the email without a second document shell", () => {
   const email = renderCodeEmail("verify", "042917");
   assert.ok(!/<(!doctype|html|head|body)\b/i.test(email.bodyHtml));
-  assert.ok(email.html.includes(email.bodyHtml));
 });
 
 it("every send carries the shared secret and one distinct id", () => {

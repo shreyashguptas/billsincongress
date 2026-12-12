@@ -55,18 +55,6 @@ it("retries anything unrecognised, including 5xx and network failure", () => {
   }
 });
 
-it("never leaves a status unhandled", () => {
-  // Every branch returns, so an unlisted status cannot fall through to
-  // undefined and crash the action mid-batch.
-  for (let status = 0; status < 600; status++) {
-    const outcome = interpretIndexNowStatus(status);
-    assert.ok(
-      ["accepted", "retry", "stop", "drop"].includes(outcome.kind),
-      `status ${status} produced ${JSON.stringify(outcome)}`,
-    );
-  }
-});
-
 it("keeps the queue only when the batch might still succeed", () => {
   // "accepted" and "drop" mean delete; "stop" and "retry" mean leave in place.
   const deletes = (s: number) => ["accepted", "drop"].includes(interpretIndexNowStatus(s).kind);

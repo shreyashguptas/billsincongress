@@ -12,7 +12,6 @@ import type { FunctionReturnType } from 'convex/server';
 import type { api } from '@/convex/_generated/api';
 import { analytics } from '@/lib/analytics';
 import type { StarterInput } from '@/lib/starter-questions';
-import { cn } from '@/lib/utils';
 import { formatCongressOrdinal, formatCongressYears } from '@/lib/congress';
 import { AskAbout } from '@/components/answers/ask-about';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -60,10 +59,7 @@ export function CongressSelect({
   congressNumbers,
   selectedCongress,
   onSelectCongress,
-  className,
-}: Pick<HomeProps, 'congressNumbers' | 'selectedCongress' | 'onSelectCongress'> & {
-  className?: string;
-}) {
+}: Pick<HomeProps, 'congressNumbers' | 'selectedCongress' | 'onSelectCongress'>) {
   return (
     <Select
       value={String(selectedCongress)}
@@ -75,10 +71,7 @@ export function CongressSelect({
     >
       <SelectTrigger
         aria-label="Congress"
-        className={cn(
-          'h-9 w-auto gap-1 border-line-strong bg-transparent py-0 pl-3 pr-3 text-sm text-ink tabular hover:border-ink data-[state=open]:border-ink touchable:h-11',
-          className,
-        )}
+        className="h-9 w-auto gap-1 border-line-strong bg-transparent py-0 pl-3 pr-3 text-sm text-ink tabular hover:border-ink data-[state=open]:border-ink touchable:h-11"
       >
         <SelectValue />
       </SelectTrigger>
@@ -95,15 +88,12 @@ export function CongressSelect({
   );
 }
 
-export function BrowseLink({ className, label = 'Or browse all bills' }: { className?: string; label?: string }) {
+export function BrowseLink({ label }: { label: string }) {
   return (
     <Link
       href="/bills"
       data-ph-capture-attribute-cta="home-browse-bills"
-      className={cn(
-        'link touch-hit focus-ring rounded-sm text-sm',
-        className,
-      )}
+      className="link touch-hit focus-ring rounded-sm text-sm"
     >
       {label} <Arrow />
     </Link>

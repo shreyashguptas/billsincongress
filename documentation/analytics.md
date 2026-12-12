@@ -97,7 +97,7 @@ replay stores an empty box of the same size. It is a separate class rather than 
 | `$autocapture` | Every click on links/buttons/inputs across the whole site (incl. nav, footer, Learn/About CTAs) | `defaults` preset + project setting `autocapture_opt_out: null` |
 | Session replay | Video-style recordings of real sessions, console logs, network perf | Project setting `session_recording_opt_in: true` |
 | `$web_vitals` | LCP, CLS, FCP, INP per page | Project setting `autocapture_web_vitals_opt_in: true` |
-| `$exception` | Uncaught JS errors and unhandled promise rejections (Error Tracking) — third-party noise filtered, see below. Since 13 Sep 2026 also reported explicitly by the error boundaries, which catch a render failure before the window-level handler can see it | **Code**: `capture_exceptions: true` (also on project-side as `autocapture_exceptions_opt_in`, but the init key is what makes it independent of the UI toggle), plus `analytics.captureException()` from `app/error.tsx` and `app/global-error.tsx` |
+| `$exception` | Uncaught JS errors and unhandled promise rejections (Error Tracking) — third-party noise filtered, see below. Since 13 Sep 2026 also reported explicitly by the error boundaries, which catch a render failure before the window-level handler can see it. Since 11 Dec 2026 also by `useOptionalQuery`, once per failed Convex query per widget that reads it (a shared query such as `users.currentUser` can report once from each of its widgets), in a part of the page the reader can do without (Save and Alert buttons, account menu, home page live chart), which no longer throws to a boundary | **Code**: `capture_exceptions: true` (also on project-side as `autocapture_exceptions_opt_in`, but the init key is what makes it independent of the UI toggle), plus `analytics.captureException()` from `app/error.tsx`, `app/global-error.tsx` and `lib/use-optional-query.ts` |
 | Heatmaps | Click/move/scroll-depth maps per page (rendered from autocapture data) | Project setting `heatmaps_opt_in: true` |
 | `$rageclick` | Repeated frustrated clicks on the same element | `defaults` preset |
 | `$conversations_loaded` | PostHog's support (Conversations) widget loaded on the page. Arrives on every page view since 12 Sep 2026, about 5,700 events in the 30 days to 1 Oct 2026, so it is noise in any "all events" chart | PostHog project settings (the Conversations product), not this repository |
@@ -307,6 +307,7 @@ fires roughly once per settled search.
 | `bill_journey_expanded` | Reader tapped "Show every step" under a bill's journey on a phone, where the stages start folded to their phases (since 2026-11-04; from `sm` up every step is always shown, so it never fires there). Once per opening; arriving by the status card's "How it got here" link opens the steps without it | `bill_id`, `chapters`, `events` (dated moments revealed) | `components/bills/bill-journey.tsx` |
 | `bill_peers_viewed` | The reader scrolled to the "Among its peers" dot field on a bill page (30% of it on screen; once per bill view) | `bill_id`, `policy_area`, `peer_total`, `law_count`, `ring_shown` | `components/bills/bill-peers.tsx` |
 | `related_bill_clicked` | Reader clicks one of the up to five same-topic bills in "Keep reading" at the foot of a bill page (same Congress, most recently acted on; since 2026-10-14) | `from_bill_id`, `to_bill_id`, `policy_area`, `position` (1–5, top first) | `components/bills/bill-related.tsx` |
+| `bill_what_next_clicked` | Reader in the test arm of the `bill-page-what-next` experiment follows one of its links: a bill in "More from <sponsor>" or "More on <topic>" (the "What next" section after the summary), the "All …" link under either, or the sponsor's name or topic tag in the page header, which are links only in that arm (since 2026-12-11) | `from_bill_id`, `target: "sponsor_bill" \| "topic_bill" \| "sponsor_all" \| "topic_all" \| "header_sponsor" \| "header_topic"`, `to_path`, `position` (1–3, the two bill lists only) | `components/bills/bill-what-next.tsx`, `components/bills/bill-details.tsx` |
 | `bill_pdf_opened` | User clicks "Read full text (PDF)" | `bill_id` | `components/bills/bill-details.tsx` |
 | `member_account_clicked` | User opens one of a member's official accounts, or their website, from a bill page (the sponsor's box or the cosponsors list) or a member's page | `platform` (`x`, `facebook`, `instagram`, `youtube`, `website`), `bioguide_id`, `surface` (`bill_sponsor_card`, `bill_cosponsors`, `member_page`), `bill_id` (bill pages only) | `components/bills/member-accounts.tsx`, `components/bills/bill-cosponsors.tsx` |
 | `member_page_link_clicked` | User opens a member's page from a bill page, by the sponsor's or a cosponsor's name (only members in office are links) | `bioguide_id`, `from` (`bill_sponsor_card`, `bill_cosponsors`), `bill_id` | `components/bills/bill-details.tsx`, `components/bills/bill-cosponsors.tsx` |
@@ -415,7 +416,7 @@ emits `list`.
 | `answer_history_thread_resumed` | Signed-in reader reopened a past conversation | `thread_id`, `age_days`, `message_count` | `components/answers/history-list.tsx` |
 | `answer_thread_deleted` | Reader deleted one conversation or all of them | `scope: "one" \| "all"`, `thread_count` | `components/answers/history-list.tsx` |
 | `answer_anon_thread_saved` | A signed-out conversation was kept after signing in | `turn_count` | `components/answers/answer-provider.tsx` |
-| `answer_starter_clicked` | A generated starter or chart question was used. Since 2026-09-24 the three home masthead starters open the page that answers them instead of asking, so `answer_question_submitted` with `source: "starter"` on `home` drops from that date by design | `surface: "home" \| "filtered" \| "bill" \| "bill_summary"` (`bill_summary`: the pill beside a bill's summary, since 2026-11-04; `bill`: the closing band), `starter_text`; home masthead only: `action: "ask" \| "open_page"`, and `destination` (path) when `open_page` | `components/answers/hero-ask.tsx`, `components/answers/ask-about.tsx` (also every home chart's "Ask about this"), `components/answers/scope-ask-bar.tsx`, `components/bills/ask-about-bill.tsx` (`AskAboutBill`, `AskSummaryChip`) |
+| `answer_starter_clicked` | A generated starter or chart question was used. Since 2026-09-24 the three home masthead starters open the page that answers them instead of asking, so `answer_question_submitted` with `source: "starter"` on `home` drops from that date by design | `surface: "home" \| "filtered" \| "bill" \| "bill_summary" \| "bill_top"` (`bill_summary`: the pill beside a bill's summary, since 2026-11-04; `bill`: the closing band; `bill_top`: the starters under In short, shown only to the test arm of the `bill-page-ask-top` experiment, from 2026-12), `starter_text`; home masthead only: `action: "ask" \| "open_page"`, and `destination` (path) when `open_page` | `components/answers/hero-ask.tsx`, `components/answers/ask-about.tsx` (also every home chart's "Ask about this"), `components/answers/scope-ask-bar.tsx`, `components/bills/ask-about-bill.tsx` (`AskAboutBill`, `AskSummaryChip`, `AskBillTop`) |
 | `answer_web_search_used` | The answer fell back to the open web and at least one result survived the other-bill filter (`convex/catalog/webResults.ts`, from 2026-10-09) | `surface`, `reason`, `result_count` (results shown, after the filter), `engine` — who ran the search, as the server reports it on `done` since 2026-10-22: `'anthropic'` (Claude's web search, the default) or `'exa'` (its fallback through OpenRouter); `'unknown'` from a server older than the page. Before 2026-10-22 it was always the literal `'exa'` | `components/answers/answer-provider.tsx` |
 | `answer_rated` | Reader answered "Was this answer right?" under a finished answer. Once per answer; a clarifying question gets no check. Added 30 Sep 2026 | `surface` (where the question was asked), `verdict: "right" \| "wrong"`, `answer_id`, `question_number`, `answer_length`, `db_source_count`, `web_source_count`, `chat_id` (signed-in threads only), `$ai_trace_id` — the rated answer's AI trace, which holds everything the model was given (absent for an answer restored after a refresh). **`wrong` only:** `question`, `previous_question` (follow-ups only), `answer` — the text the reader saw, up to 8,000 characters, `answer_clipped`, `sources` — the cited handles. Built and tested in `lib/answer-rating.ts` | `components/answers/answer-check.tsx` via `components/answers/answer-provider.tsx` |
 
@@ -601,6 +602,35 @@ on, and a prompt experiment's cost, latency and evaluation metrics are scoped by
 `analytics.answerPromptAssignment()` reads its flag with `getFeatureFlagResult`, which
 records PostHog's own `$feature_flag_called` exposure event, and the question request carries
 `prompt: { name, version }` to the server. With no experiment running nothing is read or sent.
+
+**Bill-page ask experiment (`bill-page-ask-top`).** No event of ours either: a PostHog
+experiment on flag `bill-page-ask-top` (variants `control` and `test`, 50/50, set up 2026-12-11)
+tests whether showing a bill page's three starter questions under In short, rather than only at
+the foot, keeps readers longer. `analytics.billAskTopArm()` reads the flag with `getFeatureFlag`,
+which records `$feature_flag_called`, but only when the flags arrive within 1.5 s of the page
+mounting, in either arm alike; a slower load reads nothing and the reader is not in the
+experiment, so the block never drops into a page already being read. Clicks in the test arm send
+`answer_starter_clicked` with `surface: "bill_top"`. Experiment 711325 in PostHog. Primary
+metric: an exposed reader asks a question within a day (`answer_question_submitted`).
+Secondary: time on pages per reader (sum of `$pageleave` `$prev_pageview_duration`, capped at
+p99), opens another page (`$pageview` after exposure), and the guardrail, p90
+`$web_vitals_CLS_value` on bill pages. When it ends, keep the winner and delete the flag
+read, the `bill_top` arm if it loses, and this paragraph's experiment wording.
+
+**Bill-page "What next" experiment (`bill-page-what-next`).** A second, independent PostHog
+experiment (variants `control` and `test`, 50/50, set up 2026-12-11; its own flag, so a reader's
+arm here says nothing about their arm in `bill-page-ask-top` and the two can be read separately).
+The test arm adds a "What next" section right after a bill's summary, "More from <sponsor>" (their
+three newest other bills of the Congress) and "More on <topic>" (three of the topic's most recently
+acted on), each with an "All …" link, and makes the sponsor's name and the topic tag in the page
+header links. "Keep reading" at the foot is unchanged for everyone. Both experiments read their
+flag through `analytics.experimentArm(flag, onArm)`, with the same 1.5 s rule as above. Clicks
+send `bill_what_next_clicked`. Experiment 711440 in PostHog. Primary metric: an exposed reader
+opens another page (`$pageview` after exposure). Secondary: time on pages per reader (as above)
+and the p90 CLS guardrail on bill pages. `bill_what_next_clicked` is not an experiment metric
+(PostHog refuses an event it has not yet received); read it by `target` beside the results. When it ends, keep the winner
+and delete the flag read, the losing arm, this paragraph's experiment wording and, if it loses,
+`bill_what_next_clicked` (to "Retired events").
 
 **Evaluations.** PostHog writes one `$ai_evaluation` event per trace each evaluation scores
 (its own event, not ours): "Answer uses internal jargon", "Answer shows raw tags" and "Answer

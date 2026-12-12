@@ -23,6 +23,7 @@
  *
  * Pure module (no Convex imports) so it carries unit tests.
  */
+import { ordinal } from "./congressCalendar";
 
 export interface BillRef {
   /** Normalised Congress.gov type: hr, s, hres, sres, hjres, sjres, hconres, sconres. */
@@ -246,13 +247,7 @@ const TYPE_LABELS: Readonly<Record<string, string>> = {
 /** "H.R. 10725 (119th Congress)", for telling the model what the filter kept. */
 export function describeBillRef(ref: BillRef): string {
   const label = `${TYPE_LABELS[ref.type] ?? ref.type} ${ref.number}`;
-  return ref.congress === undefined ? label : `${label} (${ordinalOf(ref.congress)} Congress)`;
-}
-
-function ordinalOf(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
+  return ref.congress === undefined ? label : `${label} (${ordinal(ref.congress)} Congress)`;
 }
 
 /**
@@ -262,7 +257,7 @@ function ordinalOf(n: number): string {
  */
 export function withheldNote(scope: WebScope, removed: number): string {
   const what = scope.earlierVersionOf
-    ? `other ${ordinalOf(scope.earlierVersionOf.congress ?? 0)}-Congress bills, which cannot be ` +
+    ? `other ${ordinal(scope.earlierVersionOf.congress ?? 0)}-Congress bills, which cannot be ` +
       `an earlier version of ${describeBillRef({ ...scope.earlierVersionOf, congress: undefined })}`
     : `only bills other than ${scope.bills.map(describeBillRef).join(" or ")}`;
   return (

@@ -10,10 +10,8 @@
  * `runtime = 'edge'` would break the cookie helpers this depends on.
  */
 import { convexAuthNextjsToken } from '@convex-dev/auth/nextjs/server';
-import {
-  getOrCreateAnonymousChatSessionId,
-  MAX_QUESTION_LENGTH,
-} from '../bill-chat/_shared';
+import { getOrCreateAnonymousChatSessionId } from '../bill-chat/_shared';
+import { MAX_QUESTION_LENGTH } from '@/lib/text-limit';
 import { convexSiteUrl } from '@/lib/convex-site';
 import { withKeepAlive } from '@/lib/sse-keepalive';
 import { POSTHOG_DISTINCT_ID_HEADER, POSTHOG_SESSION_ID_HEADER } from '@/lib/posthog-server';

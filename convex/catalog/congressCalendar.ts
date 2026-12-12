@@ -127,7 +127,6 @@ export function isCongressClosed(congress: number, asOfIso: string): boolean {
  * the model must not have to guess a locale.
  */
 export function calendarNote(congress: number, asOfIso: string): string {
-  assertIsoDate(asOfIso);
   const { startDate, endDate } = congressWindow(congress);
   const name = `${ordinal(congress)} Congress`;
   const today = `Today is ${asOfIso}.`;

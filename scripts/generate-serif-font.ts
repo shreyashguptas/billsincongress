@@ -119,7 +119,4 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error('Serif font generation failed:', error);
-  process.exit(1);
-});
+main();

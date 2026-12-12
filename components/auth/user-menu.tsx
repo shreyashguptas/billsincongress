@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/use-optional-query";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
 import { Bell, LogOut, User as UserIcon } from "lucide-react";
@@ -53,7 +53,7 @@ function UserMenuInner() {
   const router = useRouter();
   const isAuthenticated = auth?.isAuthenticated ?? false;
   const isLoading = auth?.isLoading ?? true;
-  const user = useQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
+  const user = useOptionalQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
 
   // Kept after sign-out: it is what lets the signed-out slot say "Sign in"
   // rather than "Sign up" to someone who has an account (lib/auth-cta.ts).

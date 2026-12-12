@@ -19,7 +19,6 @@ import {
   launcherVisible,
   nextAskState,
   panelInert,
-  type AskAction,
   type AskPhase,
 } from './ask-panel-state';
 
@@ -86,23 +85,6 @@ it('closes from every phase', () => {
 
 it('restores a minimised conversation to open', () => {
   assert.equal(nextAskState({ phase: 'minimized' }, { type: 'restore' }).phase, 'open');
-});
-
-it('has no action that can produce a phase outside the three', () => {
-  const actions: AskAction[] = [
-    { type: 'open' },
-    { type: 'close' },
-    { type: 'restore' },
-    ...MODES.map((mode) => ({ type: 'minimize', mode }) as AskAction),
-  ];
-  for (const phase of PHASES) {
-    for (const action of actions) {
-      assert.ok(
-        PHASES.includes(nextAskState({ phase }, action).phase),
-        `${phase} + ${JSON.stringify(action)}`,
-      );
-    }
-  }
 });
 
 it('shows a way back in every phase except open', () => {

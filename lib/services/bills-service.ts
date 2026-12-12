@@ -463,5 +463,4 @@ export type ChatUsageResult = {
   retryAfterMs?: number | null;
   remaining?: number;
   used?: number;
-  requiresAuth?: boolean;
 };
