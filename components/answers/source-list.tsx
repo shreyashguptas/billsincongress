@@ -8,9 +8,6 @@ import { analytics } from '@/lib/analytics';
 import { billIdFor } from '@/lib/page-context';
 import { cn } from '@/lib/utils';
 
-/** Re-exported so this component's existing importers keep their import path. */
-export type { WebSource };
-
 /** Domain only, so the reader sees who said it. Never blank the answer on a bad URL. */
 function hostOf(url: string): string {
   try {
@@ -60,7 +57,7 @@ export function SourceList({
   webSources?: WebSource[];
   className?: string;
 }) {
-  const { db, web } = printedSources(handles, webSources ?? []);
+  const { db, web } = printedSources(handles, webSources);
   // On a bill's page, its own citations point at the page's sections, and the
   // panel scrolls to them (components/answers/answer-panel.tsx).
   const currentBillId = billIdFor(usePathname());

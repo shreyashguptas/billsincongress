@@ -6,7 +6,7 @@ import {
   isStageOnPath,
   measureStageLabel,
   roadLabels,
-  stageNote as measureStageNote,
+  stageNote,
   type BillStage,
 } from '@/lib/utils/bill-stages';
 import { geist500, geistMono500, newsreader500, newsreader600 } from './fonts';
@@ -65,11 +65,6 @@ function glyphDataUri(stage: number, colour: string, billType?: string | null): 
  */
 export function stageColours(stage: number, billType?: string | null): { fill: string; text: string } {
   return isStageOnPath(stage, billType) ? STAGE[stage as BillStage] : { fill: C.muted, text: C.muted };
-}
-
-/** "Stage 3 of 7", "Stopped at the President", "Stage unknown" — as on the bill page. */
-export function stageNote(stage: number, billType?: string | null, amendment = false): string {
-  return measureStageNote(stage, billType, amendment);
 }
 
 /** The chamber mark's geometry (components/brand/logo.tsx), spectrum cut. */

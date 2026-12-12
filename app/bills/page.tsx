@@ -164,7 +164,7 @@ export default async function BillsPage({ searchParams }: PageProps): Promise<Re
   // and signed-out pages are now cached at the edge (cloudflare-worker.ts), so it
   // would have been served to everyone at the data centre for five minutes.
   // Only the count may fail on its own: the page then states no total.
-  let initialBills: Bill[] | null = null;
+  let initialBills: Bill[];
   let initialHasMore = false;
   let initialTruncated = false;
   let initialTotal: BillsCountResult | null = null;

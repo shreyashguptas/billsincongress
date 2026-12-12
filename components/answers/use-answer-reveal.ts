@@ -41,7 +41,7 @@ export function useAnswerReveal(
   id: string,
   text: string,
   done: boolean,
-  onRevealing?: (id: string, active: boolean) => void,
+  onRevealing: (id: string, active: boolean) => void,
   holdAt: number | null = null,
 ) {
   const [live] = useState(() => {
@@ -85,7 +85,6 @@ export function useAnswerReveal(
   const complete = hold === null && (!live || count >= stops.length);
 
   useEffect(() => {
-    if (!onRevealing) return;
     onRevealing(id, !complete);
     return () => onRevealing(id, false);
   }, [id, complete, onRevealing]);

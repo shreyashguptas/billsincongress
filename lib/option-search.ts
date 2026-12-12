@@ -35,10 +35,6 @@ export interface OptionSearchArgs<T> {
    * a sponsor row returns "Maria Salazar R FL", not just the name.
    */
   keyOf: (item: T) => string;
-  /** Values to leave out entirely — already-selected items in a multi-select. */
-  exclude?: ReadonlySet<string>;
-  /** Identity used against `exclude`. Defaults to `keyOf`. */
-  idOf?: (item: T) => string;
   /** Maximum rows returned. Defaults to 100. */
   limit?: number;
 }
@@ -57,13 +53,9 @@ function tokenize(query: string): string[] {
 export function searchOptions<T>(
   items: readonly T[],
   query: string,
-  { keyOf, exclude, idOf, limit = 100 }: OptionSearchArgs<T>,
+  { keyOf, limit = 100 }: OptionSearchArgs<T>,
 ): OptionSearchResult<T> {
-  const identity = idOf ?? keyOf;
-  const base =
-    exclude && exclude.size > 0
-      ? items.filter((item) => !exclude.has(identity(item)))
-      : items.slice();
+  const base = items.slice();
 
   const tokens = tokenize(query);
 

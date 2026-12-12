@@ -77,18 +77,3 @@ export function formatCongressPicker(congress: number): string {
 export function formatCongressProse(congress: number): string {
   return `${formatCongressOrdinal(congress)} Congress (${formatCongressYears(congress)})`;
 }
-
-/**
- * Year span across several Congresses: first year of the oldest through last
- * year of the newest (117..119 → "2021–2026"). Collapses to a single
- * Congress's years when oldest === newest.
- */
-export function formatCongressYearSpan(oldest: number, newest: number): string {
-  return `${congressStartYear(oldest)}–${congressStartYear(newest) + 1}`;
-}
-
-/** Ordinal span: 117..119 → "117th–119th"; collapses to "119th" when equal. */
-export function formatCongressOrdinalSpan(oldest: number, newest: number): string {
-  if (oldest === newest) return formatCongressOrdinal(oldest);
-  return `${formatCongressOrdinal(oldest)}–${formatCongressOrdinal(newest)}`;
-}

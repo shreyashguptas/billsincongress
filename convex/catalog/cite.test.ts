@@ -9,7 +9,7 @@
  * Run with: `pnpm test`.
  */
 import assert from "node:assert/strict";
-import { mintHandle, parseMarkers, resolveAnswer } from "./cite";
+import { mintHandle, resolveAnswer } from "./cite";
 
 let passed = 0;
 const failures: string[] = [];
@@ -28,26 +28,6 @@ function it(name: string, fn: () => void) {
 it("mints a handle from a dataset and id", () => {
   assert.equal(mintHandle("bills", "1234hr119"), "bills:1234hr119");
   assert.equal(mintHandle("topics", "119:Health"), "topics:119:Health");
-});
-
-it("parses a single marker", () => {
-  assert.deepEqual(parseMarkers("Text.[[cite:bills:1234hr119]]"), ["bills:1234hr119"]);
-});
-
-it("parses several markers, preserving order", () => {
-  const text = "A[[cite:bills:1hr119]] and B[[cite:topics:119:Health]]";
-  assert.deepEqual(parseMarkers(text), ["bills:1hr119", "topics:119:Health"]);
-});
-
-it("parses adjacent markers", () => {
-  assert.deepEqual(parseMarkers("X[[cite:bills:1hr119]][[cite:bills:2hr119]]"), [
-    "bills:1hr119",
-    "bills:2hr119",
-  ]);
-});
-
-it("finds no markers in ordinary prose", () => {
-  assert.deepEqual(parseMarkers("No citations here at all."), []);
 });
 
 it("keeps a marker the model was actually given, and numbers it", () => {

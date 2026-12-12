@@ -39,7 +39,7 @@ export interface AnswerBills {
   byId: Map<string, BillMention>;
 }
 
-function str(v: unknown): string | undefined {
+export function str(v: unknown): string | undefined {
   return typeof v === 'string' && v !== '' ? v : undefined;
 }
 

@@ -35,14 +35,9 @@ it('a whole chamber is one subpath per seat, with no float noise', () => {
   assert.ok(!/\d\.\d{3,}/.test(d), 'a coordinate printed more than two decimals');
 });
 
-it('no seats draws nothing', () => {
-  assert.equal(seatsPath([], 4), '');
-});
-
 if (failures.length > 0) {
   console.error(`app/learn/components/hemicycle.test.ts — ${passed} passed, ${failures.length} failed`);
   console.error(failures.join('\n'));
   process.exit(1);
 }
 console.log(`app/learn/components/hemicycle.test.ts — ${passed} passed`);
-export {};

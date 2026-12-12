@@ -22,10 +22,6 @@ type Step = "credentials" | "verify";
 // touch-hit: text height, but a 44px hit box on a touch screen.
 const SECONDARY_ACTION = "touch-hit rounded-xs font-normal text-ink-2 hover:text-ink";
 
-type ErrorState =
-  | null
-  | { kind: "message"; text: string };
-
 export function SignUpForm() {
   const { signIn } = useAuthActions();
   const router = useRouter();
@@ -37,13 +33,13 @@ export function SignUpForm() {
   const [password, setPassword] = React.useState("");
   const [code, setCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<ErrorState>(null);
+  const [error, setError] = React.useState<string | null>(null);
 
   async function onCredentialsSubmit(e: React.FormEvent) {
     e.preventDefault();
     const pwError = validatePassword(password);
     if (pwError) {
-      setError({ kind: "message", text: pwError });
+      setError(pwError);
       return;
     }
     setBusy(true);
@@ -63,10 +59,7 @@ export function SignUpForm() {
       const msg = err instanceof Error ? err.message.toLowerCase() : "";
       if (msg.includes("password")) {
         analytics.signupFailed("credentials", "password_requirements");
-        setError({
-          kind: "message",
-          text: "Password didn't meet requirements. " + PASSWORD_RULES,
-        });
+        setError("Password didn't meet requirements. " + PASSWORD_RULES);
       } else {
         setEmail(normalizedEmail);
         setStep("verify");
@@ -93,10 +86,7 @@ export function SignUpForm() {
     } catch (err) {
       console.warn("Verification failed", err);
       analytics.signupFailed("verification", "invalid_code");
-      setError({
-        kind: "message",
-        text: "That code didn't work. Check your email and try again.",
-      });
+      setError("That code didn't work. Check your email and try again.");
       setBusy(false);
     }
   }
@@ -148,7 +138,7 @@ export function SignUpForm() {
               className="text-center font-mono text-lg tracking-[0.3em] tabular"
             />
           </div>
-          {error?.kind === "message" && <FormError>{error.text}</FormError>}
+          {error && <FormError>{error}</FormError>}
           <Button type="submit" size="lg" className="w-full" disabled={busy || code.length !== 6}>
             {busy ? "Verifying…" : "Verify email"}
           </Button>
@@ -219,7 +209,7 @@ export function SignUpForm() {
             {PASSWORD_RULES}
           </p>
         </div>
-        {error?.kind === "message" && <FormError>{error.text}</FormError>}
+        {error && <FormError>{error}</FormError>}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? "Creating account…" : "Create account"}
         </Button>

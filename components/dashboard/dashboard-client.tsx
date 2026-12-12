@@ -227,37 +227,25 @@ function DashboardInner({
   const houseBreakdown = view.house;
   const senateBreakdown = view.senate;
 
-  const homeProps: HomeProps | null = congressDashboard
-    ? {
-        congress: viewCongress,
-        dashboard: congressDashboard,
-        house: houseBreakdown,
-        senate: senateBreakdown,
-        allCongress: allCongressData,
-        congressNumbers,
-        selectedCongress,
-        onSelectCongress: setSelectedCongress,
-        onDrillDown: handleDrillDown,
-        policyAreaHref,
-        starterInput: {
-          congress: viewCongress,
-          latestCongress: newestCongress,
-          totalBills: congressDashboard.totalBills,
-          topPolicyAreas: congressDashboard.topPolicyAreas,
-          statusBreakdown: congressDashboard.statusBreakdown,
-        },
-      }
-    : null;
-
-  // `getCongressDashboard` returns null when a Congress has no stats row yet.
-  // Say so rather than showing a skeleton that never resolves.
-  if (!homeProps) {
-    return (
-      <div className="container-editorial py-24 text-center text-ink-3">
-        No data available for the {formatCongressOrdinal(viewCongress)} Congress yet.
-      </div>
-    );
-  }
+  const homeProps: HomeProps = {
+    congress: viewCongress,
+    dashboard: congressDashboard,
+    house: houseBreakdown,
+    senate: senateBreakdown,
+    allCongress: allCongressData,
+    congressNumbers,
+    selectedCongress,
+    onSelectCongress: setSelectedCongress,
+    onDrillDown: handleDrillDown,
+    policyAreaHref,
+    starterInput: {
+      congress: viewCongress,
+      latestCongress: newestCongress,
+      totalBills: congressDashboard.totalBills,
+      topPolicyAreas: congressDashboard.topPolicyAreas,
+      statusBreakdown: congressDashboard.statusBreakdown,
+    },
+  };
 
   return (
     <div>
@@ -385,9 +373,6 @@ interface HistoricalChartProps {
 }
 
 function HistoricalChart({ data, selectedCongress, onCongressClick }: HistoricalChartProps) {
-  if (!data || data.length === 0) {
-    return <p className="text-sm text-ink-3">No historical data available.</p>;
-  }
   // Drop empty congresses — they carry no signal and render as zero-height bars.
   const filtered = data.filter((d) => d.totalCount > 0);
   if (filtered.length === 0) {

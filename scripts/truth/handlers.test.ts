@@ -2169,4 +2169,3 @@ main().then(() => {
   }
   console.log(`handlers.test.ts — ${passed} passed`);
 });
-export {};

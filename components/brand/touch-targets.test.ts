@@ -64,7 +64,7 @@ const PIECES: Array<[string, RegExp, string]> = [
   ['components/ui/select.tsx', /flex h-10 w-full[^']*touchable:h-11/, 'the Select trigger'],
   ['components/brand/section.tsx', /cn\('meta touch-hit-links'/, 'every link in a SourceLine'],
   ['components/answers/ask-about.tsx', /'touch-hit text-ink-2/, '"Ask about this →" (every section header action)'],
-  ['components/dashboard/home/shared.tsx', /'link touch-hit focus-ring/, '"Browse bills →"'],
+  ['components/dashboard/home/shared.tsx', /className="link touch-hit focus-ring/, '"Browse bills →"'],
   ['components/footer.tsx', /const linkClass =\s*'touch-hit [^']*touchable:min-h-11'/, 'every footer link'],
   ['components/footer.tsx', /className="touch-hit focus-ring[^"]*"\s*>\s*Congress\.gov/, 'the footer source link'],
   ['components/bills/bill-details.tsx', /className="touch-hit focus-ring inline-flex items-center gap-1\.5[^"]*"\s*>\s*<ArrowLeft/, 'the bill page "All bills" link'],
@@ -118,7 +118,7 @@ it('the logo answers a tap over 44px each way, even as the mark alone', () => {
 
 it('a link\'s arrow is hidden from screen readers', () => {
   assert.match(read('components/brand/arrow.tsx'), /<span aria-hidden="true">→<\/span>/);
-  for (const file of ['components/answers/ask-about.tsx', 'components/dashboard/home/shared.tsx', 'components/bills/bill-related.tsx']) {
+  for (const file of ['components/dashboard/home/topic-wheel.tsx', 'components/dashboard/home/shared.tsx', 'components/bills/bill-related.tsx']) {
     const source = read(file);
     assert.match(source, /<Arrow \/>/, `${file} draws its arrow with <Arrow />`);
   }

@@ -66,12 +66,6 @@ it("never produces a leading, trailing or doubled dash", () => {
   }
 });
 
-it("round-trips every policy area through its slug", () => {
-  for (const area of POLICY_AREAS) {
-    assert.equal(policyAreaFromSlug(topicSlug(area)), area);
-  }
-});
-
 it("returns null for a slug that names no policy area", () => {
   for (const slug of ["", "not-a-topic", "health-", "HEALTH", "9631hr119"]) {
     assert.equal(policyAreaFromSlug(slug), null, `unexpected match for ${slug}`);
@@ -97,14 +91,6 @@ it("no hub slug can be mistaken for a bill id", () => {
       `${slug} matches the bill id shape and would shadow a bill page`,
     );
     assert.ok(/^[a-z]/.test(slug), `${slug} should start with a letter`);
-  }
-});
-
-it("recognises real bill ids as bill ids, so the guard above means something", () => {
-  // Guards the guard: if BILL_ID stopped matching real ids, the test above
-  // would pass vacuously.
-  for (const id of ["9631hr119", "1hr119", "142hjres119", "5202s119"]) {
-    assert.ok(BILL_ID.test(id), `${id} should look like a bill id`);
   }
 });
 

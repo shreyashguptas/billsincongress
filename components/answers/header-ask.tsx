@@ -29,7 +29,7 @@ import { useAskShortcut } from './ask-shortcut';
  * Under the sheet the header stays live, so the button is also the way to put
  * the panel away: pressed (sunken) while it is open, and a second tap closes it.
  */
-export function HeaderAsk({ className, everywhere = false }: { className?: string; everywhere?: boolean }) {
+export function HeaderAsk({ everywhere = false }: { everywhere?: boolean }) {
   const { phase, turns, setOpen, restore } = useAnswers();
   const open = phase === 'open';
   const questions = Math.ceil(turns.length / 2);
@@ -62,7 +62,6 @@ export function HeaderAsk({ className, everywhere = false }: { className?: strin
         // Shown by globals.css where the corner pill is not.
         'ask-header-button gap-1.5 px-2.5 text-sm header-ask-glyph:w-10 header-ask-glyph:px-0 header-ask-glyph:touchable:w-11',
         open && 'bg-sunken',
-        className,
       )}
     >
       <MessageSquare className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

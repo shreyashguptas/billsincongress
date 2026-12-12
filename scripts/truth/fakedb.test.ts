@@ -267,4 +267,3 @@ main().then(() => {
   }
   console.log(`fakedb.test.ts — ${passed} passed`);
 });
-export {};

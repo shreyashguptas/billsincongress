@@ -5,10 +5,6 @@
 import assert from "node:assert/strict";
 import {
   billingNotice,
-  ANONYMOUS_CHAT_DAILY_LIMIT,
-  AUTHED_CHAT_DAILY_LIMIT,
-  PRO_CHAT_DAILY_LIMIT,
-  chatDailyLimitFor,
   isPro,
   planForStatus,
   subscriptionUpdate,
@@ -48,14 +44,6 @@ it("a user row without a plan is free (auth inserts users without one)", () => {
   assert.equal(isPro({}), false);
   assert.equal(isPro(null), false);
   assert.equal(isPro({ plan: "pro" }), true);
-});
-
-it("question allowance: anonymous < signed in < Pro", () => {
-  assert.equal(chatDailyLimitFor(null), ANONYMOUS_CHAT_DAILY_LIMIT);
-  assert.equal(chatDailyLimitFor({}), AUTHED_CHAT_DAILY_LIMIT);
-  assert.equal(chatDailyLimitFor({ plan: "free" }), AUTHED_CHAT_DAILY_LIMIT);
-  assert.equal(chatDailyLimitFor({ plan: "pro" }), PRO_CHAT_DAILY_LIMIT);
-  assert.ok(PRO_CHAT_DAILY_LIMIT > AUTHED_CHAT_DAILY_LIMIT);
 });
 
 // Trimmed from real replies of the Stripe sandbox (API 2026-08-26), 24 Sep 2026:
