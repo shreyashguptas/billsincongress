@@ -22,7 +22,13 @@ async function scheduledNames(t: ReturnType<typeof convexTest>) {
 test("the first deploy starts the accounts sync, the site check after it, and the cosponsors backfill", async () => {
   const t = convexTest(schema, modules);
   const result = await t.mutation(internal.afterDeploy.run, { now: 1_000_000 });
-  expect(result).toEqual({ memberAccounts: "started", cosponsors: "started", sponsorNames: "done" });
+  expect(result).toEqual({
+    memberAccounts: "started",
+    cosponsors: "started",
+    sponsorNames: "done",
+    billCards: "started",
+    memberShownAccounts: "started",
+  });
   const scheduled = await scheduledNames(t);
   expect(scheduled).toContainEqual({ name: "memberAccounts:sync", args: { checkSitesAfter: true } });
   expect(scheduled.filter((f) => f.name === "congressApi:backfillCosponsors")).toHaveLength(1);
@@ -38,7 +44,13 @@ test("a second merge while the backfill runs starts nothing again", async () => 
     });
   });
   const again = await t.mutation(internal.afterDeploy.run, { now: 1_000_000 + 60_000 });
-  expect(again).toEqual({ memberAccounts: "done", cosponsors: "running", sponsorNames: "done" });
+  expect(again).toEqual({
+    memberAccounts: "done",
+    cosponsors: "running",
+    sponsorNames: "done",
+    billCards: "running",
+    memberShownAccounts: "running",
+  });
   expect((await scheduledNames(t)).filter((f) => f.name === "congressApi:backfillCosponsors")).toHaveLength(1);
 });
 
