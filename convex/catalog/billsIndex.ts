@@ -26,12 +26,13 @@ export type BillsBranch =
   | "billType"
   | "congress";
 
+/** Read-only: `chooseBillsIndex` hands out the shared rule-table object itself. */
 export interface BillsIndexPlan {
-  branch: BillsBranch;
+  readonly branch: BillsBranch;
   /** Convex index name this branch reads, or "search_title". */
-  indexName: string;
+  readonly indexName: string;
   /** Filter keys the chosen index enforces itself. Everything else is in memory. */
-  indexed: string[];
+  readonly indexed: readonly string[];
 }
 
 /**
