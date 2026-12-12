@@ -247,6 +247,42 @@ export default defineSchema({
       filterFields: ["congress", "billType", "progressStage", "sponsorState"],
     }),
 
+  // A bill as a bill page's short lists draw it ("Keep reading", "What next"):
+  // the few fields `relatedRow` shows plus those the two lists are read by.
+  // ~0.4 KB where the bill row is ~0.85 KB, and a bill page read ten bill rows
+  // for these lists, so this halves the largest part of every bill-page read
+  // (convex/billCards.ts). Kept in step with `bills` by a trigger
+  // (convex/functions.ts); `billCreationTime` is the bill's own `_creationTime`,
+  // the tie-break the bills indexes order equal dates by, so a list read here
+  // comes back in the same order as one read from `bills`.
+  billCards: defineTable({
+    billId: v.string(),
+    congress: v.number(),
+    billType: v.string(),
+    billTypeLabel: v.string(),
+    billNumber: v.string(),
+    title: v.string(),
+    introducedDate: v.string(),
+    progressStage: v.optional(v.number()),
+    latestActionDate: v.optional(v.string()),
+    policyAreaName: v.optional(v.string()),
+    sponsorBioguideId: v.optional(v.string()),
+    billCreationTime: v.number(),
+  })
+    .index("by_billId", ["billId"])
+    .index("by_congress_policy_area_and_latest_action", [
+      "congress",
+      "policyAreaName",
+      "latestActionDate",
+      "billCreationTime",
+    ])
+    .index("by_sponsor_congress_and_introduced", [
+      "sponsorBioguideId",
+      "congress",
+      "introducedDate",
+      "billCreationTime",
+    ]),
+
   billActions: defineTable({
     billId: v.string(), // References bills.billId
     actionCode: v.optional(v.string()),
@@ -806,5 +842,33 @@ export default defineSchema({
     // rows that changed, and `changedAt` says when this member's row last did.
     fingerprint: v.string(),
     changedAt: v.string(),
+  }).index("by_bioguideId", ["bioguideId"]),
+
+  // What a page shows of each `memberAccounts` row: `officialAccounts`'
+  // answer, written by a trigger whenever the row is (convex/functions.ts).
+  // `shown` is null for a member out of office. ~0.3 KB where the full row,
+  // with its fingerprint, site check and every suggested account, is ~1.8 KB;
+  // a bill page reads one per sponsor and shown cosponsor.
+  memberShownAccounts: defineTable({
+    bioguideId: v.string(),
+    shown: v.union(
+      v.null(),
+      v.object({
+        accounts: v.array(
+          v.object({
+            platform: v.union(
+              v.literal("x"),
+              v.literal("facebook"),
+              v.literal("instagram"),
+              v.literal("youtube"),
+            ),
+            label: v.string(),
+            url: v.string(),
+            source: v.union(v.literal("congress-legislators"), v.literal("override")),
+          }),
+        ),
+        officialWebsiteUrl: v.union(v.string(), v.null()),
+      }),
+    ),
   }).index("by_bioguideId", ["bioguideId"]),
 });

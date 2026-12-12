@@ -36,12 +36,11 @@
  */
 import { v, type Infer } from "convex/values";
 import { parse as parseYaml } from "yaml";
-import {
-  internalAction,
-  internalMutation,
-  internalQuery,
-  type QueryCtx,
-} from "./_generated/server";
+import { internalAction, internalQuery, type QueryCtx } from "./_generated/server";
+// Wrapped, so every write to `memberAccounts` rewrites the row pages read
+// (`memberShownAccounts`, convex/functions.ts) in the same transaction.
+import { internalMutation } from "./functions";
+import { shownAccountsOf } from "./memberShownAccounts";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { MAX_STRING_LENGTH, scheduleLog } from "./posthogLogs";
@@ -606,19 +605,24 @@ export async function officialAccounts(
   bioguideId: string | undefined,
 ): Promise<OfficialAccounts | null> {
   if (!bioguideId) return null;
-  const row = await ctx.db
-    .query("memberAccounts")
+  // The slim copy of what a page shows (~0.3 KB), written with the row; the
+  // full row (~1.8 KB) only for a member it has not been written for yet.
+  const slim = await ctx.db
+    .query("memberShownAccounts")
     .withIndex("by_bioguideId", (q) => q.eq("bioguideId", bioguideId))
     .unique();
-  if (!row?.inOffice) return null;
-  // Only what the latest successful look at the member's site confirmed: a
-  // confirmation from any earlier look is not shown, whatever else happened.
-  const lastOkAt = row.siteCheck?.lastOkAt;
+  const shown = slim
+    ? slim.shown
+    : await ctx.db
+        .query("memberAccounts")
+        .withIndex("by_bioguideId", (q) => q.eq("bioguideId", bioguideId))
+        .unique()
+        .then((row) => (row ? shownAccountsOf(row) : null));
+  if (!shown) return null;
+  // Fields named in page order: a stored row's come back in Convex's order.
   return {
-    bioguideId: row.bioguideId,
-    accounts: row.accounts
-      .filter((a) => a.confirmedAt && a.shown && lastOkAt && a.confirmedAt === lastOkAt)
-      .map(({ platform, shown, source }) => ({ platform, label: shown!.label, url: shown!.url, source })),
-    officialWebsiteUrl: row.officialWebsiteUrl ?? null,
+    bioguideId,
+    accounts: shown.accounts.map((a) => ({ platform: a.platform, label: a.label, url: a.url, source: a.source })),
+    officialWebsiteUrl: shown.officialWebsiteUrl,
   };
 }

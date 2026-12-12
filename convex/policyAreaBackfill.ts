@@ -1,10 +1,8 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import {
-  internalAction,
-  internalMutation,
-  internalQuery,
-} from "./_generated/server";
+import { internalAction, internalQuery } from "./_generated/server";
+// Wrapped, so a patched bill's card (`billCards`) follows its topic.
+import { internalMutation } from "./functions";
 
 /**
  * One-time backfill of `bills.policyAreaName` from the `billSubjects` table, so

@@ -12,6 +12,11 @@
  *   (`congressApi.backfillCosponsors`), about a day and a half.
  * - Sponsor names: the one-time fill of `congressSponsorNames` from the member
  *   rows already stored (`sponsorLookup.writeMissingNames`), one mutation.
+ * - Bill cards: the one-time fill of `billCards` (`billCards.fill`), the slim
+ *   rows a bill page's short lists read, ~150 mutations of 400 bills. The page
+ *   reads `bills` until it is done.
+ * - Members' shown accounts: the one-time fill of `memberShownAccounts`
+ *   (`memberShownAccounts.fill`), one mutation.
  *
  * A step added here must be safe to run on every deploy for ever: check for
  * the finished state first, and start long work through `claimJob`.
@@ -19,6 +24,8 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { BILL_CARDS_FILL } from "./billCards";
+import { MEMBER_SHOWN_ACCOUNTS_FILL } from "./memberShownAccounts";
 
 export const COSPONSORS_BACKFILL = "cosponsors-backfill";
 
@@ -47,11 +54,34 @@ async function claimJob(ctx: MutationCtx, name: string, now: number): Promise<bo
   return true;
 }
 
+/** Start the job `name` through `claimJob`, and say where it stands. */
+async function startOnce(
+  ctx: MutationCtx,
+  name: string,
+  now: number,
+  start: () => Promise<unknown>,
+): Promise<"started" | "running" | "done"> {
+  const job = await ctx.db
+    .query("backgroundJobs")
+    .withIndex("by_name", (q) => q.eq("name", name))
+    .unique();
+  if (job?.state === "done") return "done";
+  if (!(await claimJob(ctx, name, now))) return "running";
+  await start();
+  return "started";
+}
+
 const outcome = v.union(v.literal("started"), v.literal("running"), v.literal("done"));
 
 export const run = internalMutation({
   args: { now: v.optional(v.number()) },
-  returns: v.object({ memberAccounts: outcome, cosponsors: outcome, sponsorNames: outcome }),
+  returns: v.object({
+    memberAccounts: outcome,
+    cosponsors: outcome,
+    sponsorNames: outcome,
+    billCards: outcome,
+    memberShownAccounts: outcome,
+  }),
   handler: async (ctx, args) => {
     const now = args.now ?? Date.now();
 
@@ -87,10 +117,18 @@ export const run = internalMutation({
       }
     }
 
-    console.log(
-      `[after deploy] member accounts: ${memberAccounts}; cosponsors backfill: ${cosponsors}; sponsor names: ${sponsorNames}`,
+    const billCards = await startOnce(ctx, BILL_CARDS_FILL, now, () =>
+      ctx.scheduler.runAfter(0, internal.billCards.fill, { cursor: null }),
     );
-    return { memberAccounts, cosponsors, sponsorNames };
+    const memberShownAccounts = await startOnce(ctx, MEMBER_SHOWN_ACCOUNTS_FILL, now, () =>
+      ctx.scheduler.runAfter(0, internal.memberShownAccounts.fill, {}),
+    );
+
+    console.log(
+      `[after deploy] member accounts: ${memberAccounts}; cosponsors backfill: ${cosponsors}; sponsor names: ${sponsorNames}; ` +
+        `bill cards: ${billCards}; members' shown accounts: ${memberShownAccounts}`,
+    );
+    return { memberAccounts, cosponsors, sponsorNames, billCards, memberShownAccounts };
   },
 });
 
