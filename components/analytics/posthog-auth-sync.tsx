@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { useConvexAuth, useQuery } from 'convex/react';
+import { useConvexAuth } from 'convex/react';
+import { useOptionalQuery } from '@/lib/use-optional-query';
 
 import { api } from '@/convex/_generated/api';
 import { analytics } from '@/lib/analytics';
@@ -38,7 +39,7 @@ function PostHogAuthSyncInner() {
   const auth = useConvexAuth();
   const isAuthenticated = auth?.isAuthenticated ?? false;
   const isLoading = auth?.isLoading ?? true;
-  const user = useQuery(api.users.currentUser, isAuthenticated ? {} : 'skip');
+  const user = useOptionalQuery(api.users.currentUser, isAuthenticated ? {} : 'skip');
 
   React.useEffect(() => {
     if (isLoading) return;

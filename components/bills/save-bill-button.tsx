@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useConvexAuth, useMutation, useQuery } from 'convex/react';
+import { useConvexAuth, useMutation } from 'convex/react';
+import { useOptionalQuery } from '@/lib/use-optional-query';
 import { ConvexError } from 'convex/values';
 import { Bookmark } from 'lucide-react';
 
@@ -41,7 +42,7 @@ function SaveBillButtonInner({ billId, analyticsProps, className }: SaveBillButt
   const { isAuthenticated } = useConvexAuth();
   const [pending, setPending] = useState(false);
 
-  const isSaved = useQuery(api.savedBills.isSaved, { billId });
+  const isSaved = useOptionalQuery(api.savedBills.isSaved, { billId });
   const toggleSave = useMutation(api.savedBills.toggleSave).withOptimisticUpdate(
     (store, args) => {
       const current = store.getQuery(api.savedBills.isSaved, { billId: args.billId });
