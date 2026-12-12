@@ -98,34 +98,6 @@ it("is stable within a rank, preserving the caller's ordering", () => {
   assert.deepEqual(prefixes, ["Maine", "Maryland", "Massachusetts"]);
 });
 
-// --- exclusion ------------------------------------------------------------
-
-it("drops excluded items", () => {
-  const r = searchOptions(STATES, "", {
-    keyOf,
-    exclude: new Set(["Maine", "Alaska"]),
-  });
-  assert.equal(r.items.includes("Maine"), false);
-  assert.equal(r.items.includes("Alaska"), false);
-  assert.equal(r.total, STATES.length - 2);
-});
-
-it("excludes on idOf, not on the searchable haystack", () => {
-  const rows = [
-    { name: "Jane Smith", haystack: "Jane Smith R CA" },
-    { name: "John Smith", haystack: "John Smith D TX" },
-  ];
-  const r = searchOptions(rows, "smith", {
-    keyOf: (x) => x.haystack,
-    idOf: (x) => x.name,
-    exclude: new Set(["Jane Smith"]),
-  });
-  assert.deepEqual(
-    r.items.map((x) => x.name),
-    ["John Smith"],
-  );
-});
-
 // --- the cap --------------------------------------------------------------
 
 it("caps items at the limit but reports the true total", () => {

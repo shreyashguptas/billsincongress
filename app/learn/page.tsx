@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight, FilePlus, Landmark, PenLine, ScrollText, User, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { sharedViewport } from '../shared-metadata';
 import PodcastPromo from '@/components/podcast-promo';
 import { ChamberMark } from '@/components/brand/logo';
 import { SectionHeader, SourceLine } from '@/components/brand/section';
@@ -30,8 +29,6 @@ import { WordTarget } from './components/word-target';
 // client JavaScript of its own is the state picker in <TwoRooms> (and the
 // one-effect <WordTarget>). Part 4,
 // "Words you’ll see", lists lib/glossary.ts: where every <Term> popover links.
-
-export const viewport: Viewport = sharedViewport;
 
 export const metadata: Metadata = {
   title: 'How Congress works',

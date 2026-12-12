@@ -122,14 +122,6 @@ recognises("5", null, "5");
 
 // --- acronym expansion ----------------------------------------------------
 
-it("expands NDAA, which matches no bill title", () => {
-  assert.equal(expandSearchAcronym("NDAA"), "national defense authorization act");
-});
-
-it("expands KOSA", () => {
-  assert.equal(expandSearchAcronym("KOSA"), "kids online safety act");
-});
-
 it("expands BAAJA, a short name readers search that no title contains", () => {
   // Measured against production on 2026-11-25: "baaja" found 0 bills and
   // readers searching it got "No bills found"; the expansion finds 2.

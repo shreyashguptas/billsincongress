@@ -12,7 +12,6 @@ import {
   CARD,
   MONO,
   SANS,
-  emailDocument,
   escapeHtml,
   footer,
   masthead,
@@ -73,9 +72,7 @@ ${footer(escapeHtml(copy.ignore))}
 </table>
 `;
 
-  const html = emailDocument(copy.subject, bodyHtml);
-
   const text = [`${copy.lead} ${code}.`, "", expiry, "", copy.ignore].join("\n");
 
-  return { subject: copy.subject, html, bodyHtml, text };
+  return { subject: copy.subject, bodyHtml, text };
 }

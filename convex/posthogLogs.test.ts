@@ -55,12 +55,6 @@ it("maps levels to OpenTelemetry severities", () => {
   assert.equal(record({ ...line, level: "info" }).severityNumber, 9);
 });
 
-it("carries the two ids under the exact names PostHog links replays by", () => {
-  const attrs = Object.fromEntries(record().attributes.map((a) => [a.key, a.value]));
-  assert.deepEqual(attrs.sessionId, { stringValue: "0199-abc" });
-  assert.deepEqual(attrs.posthogDistinctId, { stringValue: "0199-def" });
-});
-
 it("types each attribute the way OTLP JSON expects", () => {
   const attrs = Object.fromEntries(record().attributes.map((a) => [a.key, a.value]));
   assert.deepEqual(attrs.signed_in, { boolValue: false });

@@ -2,8 +2,6 @@ import { convexAuthNextjsToken } from "@convex-dev/auth/nextjs/server";
 import type { ConvexHttpClient } from "convex/browser";
 import { cookies } from "next/headers";
 
-export { MAX_QUESTION_LENGTH } from "@/lib/text-limit";
-
 const ANONYMOUS_CHAT_SESSION_COOKIE = "bic_bill_chat_session";
 const ANONYMOUS_CHAT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 60; // 60 days
 const UUID_PATTERN =
@@ -13,7 +11,6 @@ const UUID_PATTERN =
 export async function setConvexAuth(client: ConvexHttpClient) {
   const token = await convexAuthNextjsToken();
   if (token) client.setAuth(token);
-  return { hasToken: Boolean(token) };
 }
 
 export async function getOrCreateAnonymousChatSessionId(): Promise<string> {

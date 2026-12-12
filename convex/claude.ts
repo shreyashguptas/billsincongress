@@ -337,17 +337,6 @@ export type ChatMessage = {
   tool_calls?: Array<{ id: string; type: string; function: { name: string; arguments: string } }>;
   tool_call_id?: string;
   /**
-   * Never set by the loop. The model's reasoning is NOT handed back to
-   * OpenRouter on later rounds: measured on 2026-10-05, DeepSeek through
-   * OpenRouter answered fine without it, and when OpenRouter failed over to
-   * Amazon Bedrock, Bedrock refused the whole request: "User messages cannot
-   * contain reasoning content." gpt-oss scored 18-19 of 21 on the truth
-   * questions without it (2026-10-05), and its failover hosts include Bedrock.
-   * Kept in the type so the refusal path can strip it from anything that
-   * carries it.
-   */
-  reasoning_details?: unknown[];
-  /**
    * On an assistant message Claude wrote: its content blocks, thinking blocks
    * and signatures included, sent back to Claude exactly as received. Never
    * sent to OpenRouter (see forOpenRouter) or recorded on a trace.
@@ -1012,11 +1001,10 @@ export async function searchWebClaude(opts: {
   query: string;
   maxResults: number;
   effort: ClaudeEffort;
-  today?: string;
   trace?: AnswerTrace;
 }): Promise<WebHit[]> {
   const { model, query } = opts;
-  const today = opts.today ?? new Date().toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
   const started = Date.now();
   const record = (g: Partial<GenerationRecord>) =>
     opts.trace?.generation({

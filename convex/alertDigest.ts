@@ -18,7 +18,6 @@ import {
   MONO,
   SANS,
   SERIF,
-  emailDocument,
   escapeHtml,
   footer,
   masthead,
@@ -400,7 +399,6 @@ ${footer(`Actions and status come from Congress.gov, shown as the official recor
 `;
   }
 
-  const html = emailDocument(subject, bodyHtml);
   const rest = changes.slice(inFull);
 
   const text = [
@@ -424,5 +422,5 @@ ${footer(`Actions and status come from Congress.gov, shown as the official recor
     `Stop all bill alert emails: ${links.unsubscribeUrl}`,
   ].join("\n");
 
-  return { subject, html, bodyHtml, text };
+  return { subject, bodyHtml, text };
 }

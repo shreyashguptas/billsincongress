@@ -15,9 +15,9 @@ import { createElement } from 'react';
 import { ImageResponse } from 'next/og';
 import type { Bill } from '@/lib/types/bill';
 import { billShareImagePath, billShareUrl, billStatusPhrase, SHARE_CARD_SIZE, SITE_URL } from '@/lib/seo';
-import { BillShareCard, shareCardFonts, shareCardStageNote } from './bill-share-card';
+import { BillShareCard, shareCardFonts } from './bill-share-card';
 import { stageHeadlineSize } from './card-parts';
-import { measureStageLabel, stageLabel } from '@/lib/utils/bill-stages';
+import { measureStageLabel, stageLabel, stageNote } from '@/lib/utils/bill-stages';
 
 let passed = 0;
 const failures: string[] = [];
@@ -70,13 +70,13 @@ async function main() {
   // What the card says
 
   await it('says where a vetoed bill stopped rather than calling it stage 5', () => {
-    assert.equal(shareCardStageNote(85), 'Stopped at the President');
-    assert.equal(shareCardStageNote(100), 'Stage 7 of 7');
-    assert.equal(shareCardStageNote(20), 'Stage 1 of 7');
+    assert.equal(stageNote(85), 'Stopped at the President');
+    assert.equal(stageNote(100), 'Stage 7 of 7');
+    assert.equal(stageNote(20), 'Stage 1 of 7');
   });
 
   await it('never claims a stage for a code it does not know', () => {
-    assert.equal(shareCardStageNote(55), 'Stage unknown');
+    assert.equal(stageNote(55), 'Stage unknown');
   });
 
   await it('sets long stage names smaller so they stay on one line', () => {
@@ -88,9 +88,9 @@ async function main() {
   });
 
   await it('draws an adopted resolution as finished on its own road', () => {
-    assert.equal(shareCardStageNote(60, 'sres'), 'Stage 3 of 3');
-    assert.equal(shareCardStageNote(80, 'hconres'), 'Stage 4 of 4');
-    assert.equal(shareCardStageNote(60, 'hr'), 'Stage 3 of 7');
+    assert.equal(stageNote(60, 'sres'), 'Stage 3 of 3');
+    assert.equal(stageNote(80, 'hconres'), 'Stage 4 of 4');
+    assert.equal(stageNote(60, 'hr'), 'Stage 3 of 7');
   });
 
   await it('sets every resolution stage name small enough for one line', () => {

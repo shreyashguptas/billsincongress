@@ -16,7 +16,6 @@
 import assert from "node:assert/strict";
 import {
   billAnswerParagraph,
-  billIdentifier,
   billNoun,
   billSeoDescription,
   billSeoTitle,
@@ -371,14 +370,6 @@ it("a bill with an unparseable date omits the date rather than printing junk", (
 it("a bill with no title still yields a usable title tag", () => {
   const t = billSeoTitle(bareBill({ title: "" }));
   assert.match(t, /^S\. 5213 — In committee \(119th\)$/);
-});
-
-it("identifier is the searched form", () => {
-  assert.equal(billIdentifier(bareBill()), "S. 5213");
-  assert.equal(
-    billIdentifier(bareBill({ bill_type_label: "H.R.", bill_number: "9237" })),
-    "H.R. 9237",
-  );
 });
 
 it("the article agrees with every real policy area", () => {

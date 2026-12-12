@@ -109,8 +109,8 @@ page are progress stage 100 only, the same definition `statusBreakdown.becameLaw
 
 Sections 3 through 8 each carry an "Ask about this" question that interpolates the
 current Congress (for example *"Why do most bills never leave committee in the 119th
-Congress?"*) and renders an `AskAbout` button (it takes optional `className` and `children`, which the
-topic wheel uses for its inline "Ask what they're about"). The comment in `dashboard-client.tsx` states
+Congress?"*) and renders an `AskAbout` button (it takes a required `className` and `children`; the
+topic wheel uses them for its inline "Ask what they're about"). The comment in `dashboard-client.tsx` states
 the rule: this sits **alongside** the drill-down and never replaces it, because browsing and
 asking are different intents.
 

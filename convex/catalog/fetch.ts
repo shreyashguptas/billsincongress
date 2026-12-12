@@ -41,7 +41,7 @@ import {
 } from "./completeness";
 import { milestoneStages } from "./stageSemantics";
 import { BillStageDescriptions } from "../billStage";
-import { congressWindow, isCongressClosed } from "./congressCalendar";
+import { congressWindow, isCongressClosed, ordinal } from "./congressCalendar";
 import { canBecomeLaw, isBill, measureClass, measureNoun } from "./measureType";
 import type { MeasureClass } from "./measureType";
 import {
@@ -77,8 +77,6 @@ const SCAN_LIMIT = 1000;
  * answer, which is strictly worse than returning `complete: false`.
  */
 const COUNT_SCAN_LIMIT = 5000;
-/** Distinct sponsor surnames looked up per call, so one request stays bounded. */
-const MAX_SPONSOR_LOOKUPS = 10;
 /** Sponsors per Congress is ~550, so the whole set is readable in one go. */
 const SPONSOR_SCAN_LIMIT = 2000;
 /** Members named in a tie for first place; past this a tie is a count alone. */
@@ -328,7 +326,7 @@ function finalStatus(b: Doc<"bills">, today: string | undefined): string | undef
   const stage = b.progressStage ?? 20;
   if (stage >= 90) return undefined;
   const { endDate } = congressWindow(b.congress);
-  const name = `${congressOrdinal(b.congress)} Congress`;
+  const name = `${ordinal(b.congress)} Congress`;
   // A veto usually ended it earlier, when the override failed — not at adjournment.
   if (stage === 85) {
     return `Vetoed and never enacted. The ${name} ended on ${endDate}, so it can never become law.`;
@@ -375,21 +373,6 @@ function groupValue(b: Doc<"bills">, field: string): string {
     default:
       throw new Error(`Unhandled groupBy field: ${field}`);
   }
-}
-
-/** "119th", "101st", "122nd" — a hardcoded "th" printed "the 101th Congress". */
-function congressOrdinal(n: number): string {
-  const suffix =
-    n % 100 >= 11 && n % 100 <= 13
-      ? "th"
-      : n % 10 === 1
-        ? "st"
-        : n % 10 === 2
-          ? "nd"
-          : n % 10 === 3
-            ? "rd"
-            : "th";
-  return `${n}${suffix}`;
 }
 
 /**
@@ -449,10 +432,10 @@ export function stageText(b: Doc<"bills">, today: string | undefined): string | 
   // Sent to the President and stored no further: signed, vetoed or pocket-vetoed
   // since, and finalStatus gives no verdict at 90, so say only what we know.
   if (stage === 90) {
-    return `was sent to the President before the ${congressOrdinal(b.congress)} Congress ended; our record stops there`;
+    return `was sent to the President before the ${ordinal(b.congress)} Congress ended; our record stops there`;
   }
   if (!canBecomeLaw(b.billType)) return undefined;
-  return `got as far as "${words}" before the ${congressOrdinal(b.congress)} Congress ended`;
+  return `got as far as "${words}" before the ${ordinal(b.congress)} Congress ended`;
 }
 
 /** The words a title search runs on: quotes are phrase markers, not search terms. */
@@ -498,7 +481,7 @@ function describeBillSet(f: Row): string {
   if (typeof f.actionBefore === "string") parts.push(`last acted on or before ${f.actionBefore}`);
   const congress = f.congress as number;
   const where = parts.length > 0 ? ` ${parts.join(", ")}` : "";
-  return `every measure in the ${congressOrdinal(congress)} Congress${where}`;
+  return `every measure in the ${ordinal(congress)} Congress${where}`;
 }
 
 /** See CompletenessReport.congressOver. */
@@ -509,7 +492,7 @@ function withCongressOver(result: FetchResult, f: Row, today: string | undefined
   }
   const { endDate } = congressWindow(congress);
   const congressOver =
-    `The ${congressOrdinal(congress)} Congress ended on ${endDate}. Nothing in it is still in ` +
+    `The ${ordinal(congress)} Congress ended on ${endDate}. Nothing in it is still in ` +
     `committee, waiting or able to move: a bill or joint resolution not enacted by then died at ` +
     `the stage shown. Use the past tense, and answer no if asked whether any of it is still ` +
     `pending. Bills enacted before then remain law.`;
@@ -875,7 +858,6 @@ async function fetchBills(
   if (!ownCapping) windowFilled = candidates.length >= ceiling;
 
   const requestedSort = typeof f.sort === "string" ? SORT_FIELD[f.sort] : undefined;
-  const requestedSurnames = sponsorNames;
   const chamberTypes =
     f.chamber === "house" ? HOUSE_TYPES : f.chamber === "senate" ? SENATE_TYPES : null;
   const measureOk = (billType: string): boolean =>
@@ -905,7 +887,7 @@ async function fetchBills(
     if (typeof f.billType === "string" && b.billType !== f.billType) return false;
     if (typeof f.billNumber === "string" && b.billNumber !== f.billNumber) return false;
     if (typeof f.policyArea === "string" && b.policyAreaName !== f.policyArea) return false;
-    if (phraseRe && !phraseRe.test((b.title ?? "").toLowerCase().replace(/\s+/g, " "))) return false;
+    if (phraseRe && !phraseRe.test(b.title.toLowerCase().replace(/\s+/g, " "))) return false;
     if (chamberTypes && !chamberTypes.includes(b.billType)) return false;
     if (!measureOk(b.billType)) return false;
     // A missing date satisfies NO bound. Comparing `?? ""` let undated rows slip
@@ -929,7 +911,7 @@ async function fetchBills(
     // of the 119th at the very front and the contract then told the model "row 1
     // is genuinely the oldest" — of a bill with no known date at all.
     if (requestedSort && !requestedSort.key(b as BillSortRow)) return false;
-    if (requestedSurnames && sponsorRequest) {
+    if (sponsorRequest) {
       // Any spelling of the members asked for, and their id where the row has one.
       if (!billMatchesRequest(b, sponsorRequest)) return false;
     }
@@ -1083,7 +1065,7 @@ async function fetchBills(
           ok: false,
           error:
             `We hold no policy area spelled '${String(f.policyArea)}' in the ` +
-            `${congressOrdinal(congress)} Congress, so this is not a count of zero — it is a name ` +
+            `${ordinal(congress)} Congress, so this is not a count of zero — it is a name ` +
             `we do not recognise. Fetch the 'topics' dataset to get the exact spellings, then ` +
             `retry. Do not tell the reader we have nothing on the subject.`,
         };
@@ -1106,7 +1088,7 @@ async function fetchBills(
       return {
         ok: false,
         error:
-          `We hold no measures at all for the ${congressOrdinal(congress)} Congress, so this is ` +
+          `We hold no measures at all for the ${ordinal(congress)} Congress, so this is ` +
           `not a count of zero — it is a Congress we have not loaded. Say we do not hold it. ` +
           `Do not report any figure for it, and do not describe it as empty.`,
       };
@@ -1313,7 +1295,7 @@ async function fetchTopics(ctx: QueryCtx, f: Row): Promise<FetchResult> {
     ok: true,
     rows,
     report: completeReport({
-      set: `every policy area in the ${congressOrdinal(congress)} Congress, with its total measure count at any stage`,
+      set: `every policy area in the ${ordinal(congress)} Congress, with its total measure count at any stage`,
       total: sorted.length,
       shown: rows.length,
       order: "largest_first",
@@ -1395,8 +1377,8 @@ async function fetchSponsors(
     rows,
     report: reportFor({
       set: state
-        ? `every member from ${state} who introduced a measure in the ${congressOrdinal(congress)} Congress`
-        : `every member who introduced a measure in the ${congressOrdinal(congress)} Congress`,
+        ? `every member from ${state} who introduced a measure in the ${ordinal(congress)} Congress`
+        : `every member who introduced a measure in the ${ordinal(congress)} Congress`,
       windowFilled,
       filteredInMemory: false,
       matchedCount: sorted.length,
@@ -1535,7 +1517,7 @@ async function fetchStats(ctx: QueryCtx, f: Row): Promise<FetchResult> {
       ok: true,
       rows: [],
       report: completeReport({
-        set: `precomputed totals for the ${congressOrdinal(congress)} Congress`,
+        set: `precomputed totals for the ${ordinal(congress)} Congress`,
         total: 0,
         shown: 0,
         order: "arbitrary",
@@ -1568,7 +1550,7 @@ async function fetchStats(ctx: QueryCtx, f: Row): Promise<FetchResult> {
         },
       ],
       report: completeReport({
-        set: `precomputed whole-Congress totals for the ${congressOrdinal(congress)}`,
+        set: `precomputed whole-Congress totals for the ${ordinal(congress)}`,
         total: 1,
         shown: 1,
         order: "arbitrary",
@@ -1590,7 +1572,7 @@ async function fetchStats(ctx: QueryCtx, f: Row): Promise<FetchResult> {
     return {
       ok: false,
       error:
-        `We hold no per-chamber breakdown for the ${congressOrdinal(congress)} Congress, so a ` +
+        `We hold no per-chamber breakdown for the ${ordinal(congress)} Congress, so a ` +
         `${String(f.chamber)}-only figure cannot be given. Whole-Congress totals are ` +
         `available by omitting the chamber filter — but they cover BOTH chambers and must ` +
         `not be described as one chamber's.`,
@@ -1627,7 +1609,7 @@ async function fetchStats(ctx: QueryCtx, f: Row): Promise<FetchResult> {
     ok: true,
     rows: [row],
     report: completeReport({
-      set: `precomputed ${String(f.chamber)}-only totals for the ${congressOrdinal(congress)} Congress`,
+      set: `precomputed ${String(f.chamber)}-only totals for the ${ordinal(congress)} Congress`,
       total: 1,
       shown: 1,
       order: "arbitrary",

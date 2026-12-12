@@ -208,13 +208,6 @@ it("'no party recorded' outranks the broad indexes; a named party yields to them
   assert.equal(chooseBillsIndex({ congress: 117, sponsorParty: "R" }).branch, "sponsorParty");
 });
 
-it("hands back a fresh indexed array so a caller cannot rewrite the rule table", () => {
-  const first = chooseBillsIndex({ congress: 119, policyArea: "Health" });
-  first.indexed.push("chamber");
-  const second = chooseBillsIndex({ congress: 119, policyArea: "Health" });
-  assert.deepEqual([...second.indexed].sort(), ["congress", "policyArea"]);
-});
-
 it("names what blocks an index-ordered sort, and nothing for a sort an index serves", () => {
   // fetch.ts and the grounding gate's fixture both ask this, so they agree.
   for (const filters of [
@@ -237,5 +230,3 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(`catalog/billsIndex — ${passed} passed`);
-
-export {};

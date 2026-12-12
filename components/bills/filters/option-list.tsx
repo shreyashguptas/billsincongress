@@ -89,7 +89,6 @@ export function OptionList({
     () =>
       searchOptions(options, query, {
         keyOf: (o) => `${o.label} ${o.group ?? ''}`,
-        idOf: (o) => o.value,
         limit: ROW_CAP,
       }),
     [options, query]

@@ -3,7 +3,6 @@
 import { useAnswers } from './answer-provider';
 import { analytics } from '@/lib/analytics';
 import { cn } from '@/lib/utils';
-import { Arrow } from '@/components/brand/arrow';
 
 /**
  * The "ask about this" affordance beside a chart (spec §6.5).
@@ -16,16 +15,11 @@ import { Arrow } from '@/components/brand/arrow';
 export function AskAbout({
   question,
   className,
-  children = (
-    <>
-      Ask about this <Arrow />
-    </>
-  ),
+  children,
 }: {
   question: string;
-  /** Replaces the default small-caption styling, e.g. for an inline action. */
-  className?: string;
-  children?: React.ReactNode;
+  className: string;
+  children: React.ReactNode;
 }) {
   const { ask, busy } = useAnswers();
   return (
@@ -37,10 +31,7 @@ export function AskAbout({
         void ask(question, { source: 'starter' });
       }}
       // touch-hit: a line of text, but a 44px target on a touch screen.
-      className={cn(
-        'touch-hit text-ink-2 transition-colors hover:text-ink disabled:opacity-50',
-        className ?? 'focus-ring whitespace-nowrap rounded-sm text-caption font-medium',
-      )}
+      className={cn('touch-hit text-ink-2 transition-colors hover:text-ink disabled:opacity-50', className)}
     >
       {children}
     </button>

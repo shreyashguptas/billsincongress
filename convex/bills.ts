@@ -1,6 +1,6 @@
 import { query, internalQuery, QueryCtx } from "./_generated/server";
 import { Doc } from "./_generated/dataModel";
-import { v } from "convex/values";
+import { v, type ObjectType } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { billsByChamber, billsByStage } from "./aggregates";
 import { calculateBillStage, BillStages } from "./billStage";
@@ -504,19 +504,7 @@ const BILLS_FILTER_ARGS = {
   lastActionDateFilter: v.optional(v.string()),
 };
 
-type BillsFilterArgs = {
-  congress?: number;
-  progressStage?: number;
-  sponsorState?: string;
-  billType?: string;
-  chamber?: "house" | "senate";
-  titleFilter?: string;
-  sponsorFilter?: string[];
-  billNumber?: string;
-  policyArea?: string;
-  introducedDateFilter?: string;
-  lastActionDateFilter?: string;
-};
+type BillsFilterArgs = ObjectType<typeof BILLS_FILTER_ARGS>;
 
 type BillsCountResult = {
   count: number | null;

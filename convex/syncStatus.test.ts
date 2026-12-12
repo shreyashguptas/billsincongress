@@ -5,7 +5,6 @@
 import assert from "node:assert/strict";
 import {
   classifySyncState,
-  isIncompleteMask,
   getMissingEndpoints,
   SYNC_TEXT,
   SYNC_COMPLETE,
@@ -42,13 +41,6 @@ it("classifies 0 as partial", () => {
 
 it("classifies 30 (one bit short) as partial", () => {
   assert.equal(classifySyncState(SYNC_COMPLETE - 1), "partial");
-});
-
-it("isIncompleteMask: undefined + partial are incomplete, complete is not", () => {
-  assert.equal(isIncompleteMask(undefined), true);
-  assert.equal(isIncompleteMask(0), true);
-  assert.equal(isIncompleteMask(SYNC_COMPLETE - 1), true);
-  assert.equal(isIncompleteMask(SYNC_COMPLETE), false);
 });
 
 it("getMissingEndpoints lists all five for an empty mask", () => {

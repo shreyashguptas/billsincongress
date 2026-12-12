@@ -18,23 +18,18 @@ const render = (source: string, size: number, file: string) =>
   sharp(source, { density: 600 }).resize(size, size).png().toFile(file);
 
 async function generateIcons() {
-  try {
-    await mkdir(outputDir, { recursive: true });
+  await mkdir(outputDir, { recursive: true });
 
-    for (const size of sizes) {
-      await render(size < 64 ? small : large, size, join(outputDir, `icon-${size}x${size}.png`));
-      console.log(`Generated ${size}x${size} icon`);
-    }
-
-    await render(small, 32, join(process.cwd(), 'public', 'favicon.png'));
-    console.log('Generated favicon.png');
-
-    await render(large, 180, join(process.cwd(), 'public', 'apple-touch-icon.png'));
-    console.log('Generated apple-touch-icon.png');
-  } catch (error) {
-    console.error('Error generating icons:', error);
-    process.exit(1);
+  for (const size of sizes) {
+    await render(size < 64 ? small : large, size, join(outputDir, `icon-${size}x${size}.png`));
+    console.log(`Generated ${size}x${size} icon`);
   }
+
+  await render(small, 32, join(process.cwd(), 'public', 'favicon.png'));
+  console.log('Generated favicon.png');
+
+  await render(large, 180, join(process.cwd(), 'public', 'apple-touch-icon.png'));
+  console.log('Generated apple-touch-icon.png');
 }
 
 generateIcons();

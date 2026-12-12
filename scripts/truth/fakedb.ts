@@ -133,7 +133,7 @@ function compareByFields(fields: string[]) {
 // Index range builder — the `q` passed to withIndex.
 // ---------------------------------------------------------------------------
 
-type Bound = { op: "eq" | "gt" | "gte" | "lt" | "lte"; field: string; value: unknown };
+type Bound = { op: "eq" | "gt" | "gte" | "lt"; field: string; value: unknown };
 
 class IndexRangeBuilder {
   readonly bounds: Bound[] = [];
@@ -170,11 +170,6 @@ class IndexRangeBuilder {
     this.bounds.push({ op: "lt", field, value });
     return this;
   }
-  lte(field: string, value: unknown) {
-    this.assertField(field, "lte");
-    this.bounds.push({ op: "lte", field, value });
-    return this;
-  }
 }
 
 function matchesBounds(row: Row, bounds: Bound[]): boolean {
@@ -184,7 +179,6 @@ function matchesBounds(row: Row, bounds: Bound[]): boolean {
     if (b.op === "gt" && c <= 0) return false;
     if (b.op === "gte" && c < 0) return false;
     if (b.op === "lt" && c >= 0) return false;
-    if (b.op === "lte" && c > 0) return false;
   }
   return true;
 }
@@ -301,11 +295,6 @@ class FakeQuery {
   async first(): Promise<Row | null> {
     return this.materialise()[0] ?? null;
   }
-  async unique(): Promise<Row | null> {
-    const rows = this.materialise();
-    if (rows.length > 1) throw new Error(`unique() matched ${rows.length} rows`);
-    return rows[0] ?? null;
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -328,14 +317,6 @@ export class FakeDb {
       );
     }
     return new FakeQuery(table, rows, this.schema);
-  }
-
-  async get(id: string): Promise<Row | null> {
-    for (const rows of Object.values(this.tables)) {
-      const hit = rows.find((r) => r._id === id);
-      if (hit) return hit;
-    }
-    return null;
   }
 
   rowsOf(table: string): Row[] {

@@ -111,7 +111,6 @@ export const getChatUsage = query({
         blocked,
         resetAt: null,
         retryAfterMs: blocked ? (status.retryAfter ?? 0) : null,
-        requiresAuth: false,
         quota,
       };
     }
@@ -123,7 +122,6 @@ export const getChatUsage = query({
         blocked: false,
         resetAt: null,
         retryAfterMs: null,
-        requiresAuth: false,
         remaining: ANONYMOUS_CHAT_DAILY_LIMIT,
         used: 0,
       };
@@ -141,7 +139,6 @@ export const getChatUsage = query({
       blocked,
       resetAt: null,
       retryAfterMs: blocked ? (status.retryAfter ?? 0) : null,
-      requiresAuth: false,
       quota,
     };
   },

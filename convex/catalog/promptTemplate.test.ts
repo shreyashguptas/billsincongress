@@ -71,4 +71,3 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(`convex/catalog/promptTemplate.test.ts — ${passed} passed`);
-export {};

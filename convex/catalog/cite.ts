@@ -26,13 +26,6 @@ export function mintHandle(dataset: DatasetName | "web", id: string): string {
   return `${dataset}:${id}`;
 }
 
-/** Every handle cited in `text`, in order of appearance, including repeats. */
-export function parseMarkers(text: string): string[] {
-  const out: string[] = [];
-  for (const m of text.matchAll(MARKER_PATTERN)) out.push(m[1]);
-  return out;
-}
-
 export interface ResolvedAnswer {
   /** Prose with markers replaced by `[n]`, and invented ones removed. */
   text: string;

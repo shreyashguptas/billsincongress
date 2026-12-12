@@ -13,7 +13,7 @@ import { billingErrorCode, planCardView } from "@/lib/pro";
 import { formatCongressProse } from "@/lib/congress";
 import { cn } from "@/lib/utils";
 import { StageTrack, StatusPill } from "@/components/brand/status";
-import { AvatarMark, initialsFor, ProPill, SpectrumStrip } from "@/components/brand/pro-mark";
+import { initialsFor, ProPill, SpectrumStrip } from "@/components/brand/pro-mark";
 import { AvatarButton, type AvatarActions, type AvatarSource } from "@/components/account/avatar-button";
 import { ChangePasswordButton } from "@/components/account/change-password-button";
 import { Alert } from "@/components/ui/alert";
@@ -145,8 +145,7 @@ export function AccountView({
   openPortal: () => Promise<{ url: string }>;
   toggleAlert: (args: { billId: string }) => Promise<{ following: boolean }>;
   onSignOut: () => void | Promise<void>;
-  /** Absent in drawings of the page (no Convex): the avatar is then just a picture. */
-  avatarActions?: AvatarActions;
+  avatarActions: AvatarActions;
 }) {
   const verified = Boolean(user.emailVerificationTime);
   const isPro = billing?.plan === "pro";
@@ -157,18 +156,14 @@ export function AccountView({
       {/* You: the avatar, in the spectrum ring on Pro — the persistent Pro mark. */}
       <header className="rounded-lg border border-line bg-raised">
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:gap-7 sm:p-8">
-          {avatarActions ? (
-            <AvatarButton
-              initials={initialsFor(user.name ?? user.email)}
-              src={user.avatarUrl ?? null}
-              source={user.avatarSource ?? null}
-              hasGooglePicture={user.hasGooglePicture ?? false}
-              pro={isPro}
-              actions={avatarActions}
-            />
-          ) : (
-            <AvatarMark initials={initialsFor(user.name ?? user.email)} src={user.avatarUrl} pro={isPro} size="lg" />
-          )}
+          <AvatarButton
+            initials={initialsFor(user.name ?? user.email)}
+            src={user.avatarUrl ?? null}
+            source={user.avatarSource ?? null}
+            hasGooglePicture={user.hasGooglePicture ?? false}
+            pro={isPro}
+            actions={avatarActions}
+          />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="label-eyebrow">Account</p>

@@ -134,10 +134,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
     ? (billHubs({ billType: bill.bill_type, stage: 0, policyArea: policyAreaName }).find((h) => h.kind === 'topic')?.path ?? null)
     : null;
 
-  const progressStage =
-    typeof bill.progress_stage === 'string'
-      ? parseInt(bill.progress_stage, 10)
-      : bill.progress_stage;
+  const progressStage = bill.progress_stage;
 
   // Top of the bill-engagement funnel: one event per bill detail view, with
   // richer properties than the automatic $pageview.

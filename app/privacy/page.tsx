@@ -1,9 +1,6 @@
 import Link from 'next/link';
-import { sharedViewport } from '../shared-metadata';
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { LegalPage, Section, ExternalLink } from '@/components/legal/section';
-
-export const viewport: Viewport = sharedViewport;
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',

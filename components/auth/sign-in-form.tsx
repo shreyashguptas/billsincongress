@@ -4,12 +4,11 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { analytics } from "@/lib/analytics";
-import { AuthDivider } from "./auth-card";
+import { AuthDivider, FormError } from "./auth-card";
 import { GoogleButton } from "./google-button";
 import { safeRedirect, withRedirect } from "./safe-redirect";
 
@@ -105,13 +104,7 @@ export function SignInForm() {
             disabled={busy}
           />
         </div>
-        {error && (
-          // Alert brings role="alert"; border and padding off so it reads as
-          // the one line of error text under the fields.
-          <Alert variant="destructive" className="border-0 p-0">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        {error && <FormError>{error}</FormError>}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>

@@ -76,4 +76,3 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(`lib/text-limit.test.ts — ${passed} passed`);
-export {};

@@ -55,7 +55,7 @@ import {
   type MemberAccount,
   type OverrideReport,
 } from "./memberAccountsParse";
-import { checkOfficialSite, confirmOnPage, type SiteCheck } from "./memberAccountsVerify";
+import { checkOfficialSite, confirmOnPage } from "./memberAccountsVerify";
 
 /**
  * The congress-legislators project's own data files, as merged on its main
@@ -367,7 +367,7 @@ async function mapLimit<T, R>(
   items: T[],
   limit: number,
   fn: (item: T) => Promise<R>,
-  spacingMs = 0,
+  spacingMs: number,
 ): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
@@ -375,7 +375,7 @@ async function mapLimit<T, R>(
     let first = true;
     while (next < items.length) {
       const i = next++;
-      if (!first && spacingMs > 0) await new Promise((r) => setTimeout(r, spacingMs));
+      if (!first) await new Promise((r) => setTimeout(r, spacingMs));
       first = false;
       out[i] = await fn(items[i]);
     }

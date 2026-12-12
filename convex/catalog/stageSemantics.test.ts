@@ -251,4 +251,3 @@ console.log(`catalog/stageSemantics — ${passed} passed`);
 // Exit 3 when a data-dependent case could not run, so the runner reports it as
 // SKIPPED rather than folding it into "0 failed".
 if (skippedProductionData) process.exit(3);
-export {};

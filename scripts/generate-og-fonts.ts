@@ -98,7 +98,4 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error('OG font generation failed:', error);
-  process.exit(1);
-});
+main();

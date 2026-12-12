@@ -1,11 +1,8 @@
 import Link from 'next/link';
-import { sharedViewport } from '../shared-metadata';
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { ArrowRight } from 'lucide-react';
 import { SectionHeader } from '@/components/brand/section';
 import { Button } from '@/components/ui/button';
-
-export const viewport: Viewport = sharedViewport;
 
 export const metadata: Metadata = {
   title: 'About',

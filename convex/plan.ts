@@ -69,13 +69,6 @@ export function isPro(user: { plan?: Plan } | null | undefined): boolean {
   return user?.plan === "pro";
 }
 
-export function chatDailyLimitFor(
-  user: { plan?: Plan } | null | undefined,
-): number {
-  if (!user) return ANONYMOUS_CHAT_DAILY_LIMIT;
-  return isPro(user) ? PRO_CHAT_DAILY_LIMIT : AUTHED_CHAT_DAILY_LIMIT;
-}
-
 /** The subset of a Stripe Subscription the webhook reads. */
 export interface StripeSubscriptionLike {
   id: string;

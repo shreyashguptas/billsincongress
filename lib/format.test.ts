@@ -43,15 +43,6 @@ it("groups digits the American way, whatever the runtime default is", () => {
   assert.equal(formatCount(0), "0");
 });
 
-it("agrees with an explicitly constructed en-US formatter", () => {
-  // If someone drops the pinned locale, this still passes on an en-US CI box —
-  // which is exactly why the source scan below exists rather than only this.
-  const explicit = new Intl.NumberFormat("en-US");
-  for (const n of [0, 7, 104, 1237, 17607, 55484, 1234567]) {
-    assert.equal(formatCount(n), explicit.format(n));
-  }
-});
-
 // The guard: no unpinned locale formatting in rendered code
 
 /** `.toLocaleString()` with no arguments — the runtime decides, so it varies. */

@@ -12,7 +12,7 @@
  * Run with: `pnpm test`.
  */
 import assert from "node:assert/strict";
-import { calendarBlock, ANSWER_TOOLS, MAX_TOOL_ROUNDS, PRIMED_DATASETS, buildSystemPrompt, primedDescriptions } from "./tools";
+import { calendarBlock, ANSWER_TOOLS, PRIMED_DATASETS, buildSystemPrompt, primedDescriptions } from "./tools";
 import { describeDataset } from "./datasets";
 
 let passed = 0;
@@ -83,7 +83,6 @@ it("offers the reader-question tool and says when to reach for it", () => {
   const names = ANSWER_TOOLS.map((t) => t.function.name);
   assert.ok(names.includes("ask_reader"), "ask_reader is not offered");
   assert.match(prompt, /ask_reader/);
-  assert.ok(MAX_TOOL_ROUNDS >= 1);
 });
 
 // 2026-09-24: 41% of home answers used every lookup round. Traces of real
@@ -209,4 +208,3 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(`catalog/tools — ${passed} passed`);
-export {};

@@ -126,10 +126,7 @@ export function lowerFirst(text: string): string {
 }
 
 export function billStatusPhrase(bill: Bill): string {
-  const stage =
-    typeof bill.progress_stage === 'string'
-      ? parseInt(bill.progress_stage, 10)
-      : bill.progress_stage;
+  const stage = bill.progress_stage;
   // A resolution is "agreed to", and finished there; "passed one chamber" in
   // the title and the share preview read as half-way to law. Same words as
   // its status panel (documentation/brand.md, "The road a measure travels").

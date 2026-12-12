@@ -250,7 +250,7 @@ test("a follow-up reminds the model of its last answer, so it can say that answe
 test("a first question carries no follow-up reminder", async () => {
   replyWith(["No bill in the 119th Congress matches that."]);
   await ask("Is there a bill about lighthouses?");
-  expect(requests[0].messages.some((m) => m.role === "system" && /previous answer/.test(m.content ?? ""))).toBe(false);
+  expect(requests[0].messages.some((m) => m.role === "system" && /previous reply/.test(m.content ?? ""))).toBe(false);
 });
 
 test("answers use the PostHog prompt copy marked production, and the default with none", async () => {
