@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useQueries } from 'convex/react';
 import {
   getFunctionName,
@@ -24,7 +24,7 @@ import { analytics } from '@/lib/analytics';
  *
  * This hook returns `undefined` instead, exactly as while the answer is still
  * loading, so the widget keeps its loading state and the page around it stays.
- * The failure still reaches PostHog error tracking, once per error.
+ * The failure still reaches PostHog error tracking, once per failure per widget.
  *
  * Use plain `useQuery` where the page has nothing to show without the answer
  * (the account page, a resumed chat): there the error page is the right one.
@@ -46,9 +46,17 @@ export function useOptionalQuery<Query extends FunctionReference<'query'>>(
   const result: unknown = useQueries(queries).result;
   const error = result instanceof Error ? result : undefined;
 
+  // Keyed on the message, not the Error: Convex builds a new Error object each
+  // time the failed result is read (a remount reads it twice), but the message
+  // (which carries the server's request ID) stays the same for one failure.
+  const errorMessage = error?.message;
+  const errorRef = useRef(error);
+  errorRef.current = error;
   useEffect(() => {
-    if (error) analytics.captureException(error);
-  }, [error]);
+    if (errorMessage !== undefined && errorRef.current) {
+      analytics.captureException(errorRef.current);
+    }
+  }, [errorMessage]);
 
   return error ? undefined : (result as FunctionReturnType<Query> | undefined);
 }
