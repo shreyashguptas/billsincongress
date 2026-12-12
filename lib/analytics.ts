@@ -143,18 +143,17 @@ export const analytics = {
   },
 
   /**
-   * The arm of the bill-page "ask at the top" experiment (PostHog experiment on
-   * flag `bill-page-ask-top`, 50/50, from 2026-12): `'test'` shows three starter
-   * questions under In short, `'control'` is the page as it was. Calls back once
-   * per mount. Only a reader whose flags arrive within ASK_TOP_WAIT_MS is put in
-   * the experiment, and only then is the flag read, which records the
-   * `$feature_flag_called` exposure the experiment counts. A slower load calls
-   * back with null and records nothing, in either arm alike, so the block never
+   * The arm of a client-side page experiment (a PostHog experiment whose flag
+   * has `control` and `test` variants). Calls back once per mount. Only a
+   * reader whose flags arrive within EXPERIMENT_WAIT_MS is put in the
+   * experiment, and only then is the flag read, which records the
+   * `$feature_flag_called` exposure (PostHog copies it to the
+   * `$experiment_exposure` the experiment counts). A slower load calls back
+   * with null and records nothing, in either arm alike, so a test block never
    * drops into a page the reader is already reading. Returns a cleanup.
    */
-  billAskTopArm(onArm: (arm: 'test' | 'control' | null) => void): () => void {
-    const FLAG = 'bill-page-ask-top';
-    const ASK_TOP_WAIT_MS = 1500;
+  experimentArm(flag: string, onArm: (arm: 'test' | 'control' | null) => void): () => void {
+    const EXPERIMENT_WAIT_MS = 1500;
     if (!ready()) {
       onArm(null);
       return () => {};
@@ -165,11 +164,11 @@ export const analytics = {
       done = true;
       onArm(arm);
     };
-    const timer = setTimeout(() => settle(null), ASK_TOP_WAIT_MS);
+    const timer = setTimeout(() => settle(null), EXPERIMENT_WAIT_MS);
     const unsubscribe = posthog.onFeatureFlags(() => {
       if (done) return;
       clearTimeout(timer);
-      const value = posthog.getFeatureFlag(FLAG);
+      const value = posthog.getFeatureFlag(flag);
       settle(value === 'test' ? 'test' : value === 'control' ? 'control' : null);
     });
     return () => {
@@ -178,6 +177,37 @@ export const analytics = {
       unsubscribe?.();
     };
   },
+
+  /**
+   * The bill-page "ask at the top" experiment (flag `bill-page-ask-top`, from
+   * 2026-12-11): `'test'` shows three starter questions under In short.
+   */
+  billAskTopArm(onArm: (arm: 'test' | 'control' | null) => void): () => void {
+    return analytics.experimentArm('bill-page-ask-top', onArm);
+  },
+
+  /**
+   * The bill-page "What next" experiment (flag `bill-page-what-next`, from
+   * 2026-12): `'test'` adds the sponsor's other bills and more on the topic
+   * after the summary, and links the sponsor's name and the topic tag in the
+   * page header.
+   */
+  billWhatNextArm(onArm: (arm: 'test' | 'control' | null) => void): () => void {
+    return analytics.experimentArm('bill-page-what-next', onArm);
+  },
+
+  /**
+   * A reader in the test arm of `bill-page-what-next` followed one of its
+   * links: a bill in "More from <sponsor>" or "More on <topic>", the "all"
+   * link under either, or the sponsor's name or topic tag in the header.
+   */
+  billWhatNextClicked: (props: {
+    from_bill_id: string;
+    target: 'sponsor_bill' | 'topic_bill' | 'sponsor_all' | 'topic_all' | 'header_sponsor' | 'header_topic';
+    to_path: string;
+    /** 1-based, for the two bill lists. */
+    position?: number;
+  }) => capture('bill_what_next_clicked', props),
 
   /**
    * Headers that let server-side captures attach to the same person/session.

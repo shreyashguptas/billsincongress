@@ -262,18 +262,30 @@ async function billJourneyAndPeers(ctx: QueryCtx, bill: Doc<"bills">) {
       )
         .filter((b) => b.billId !== bill.billId)
         .slice(0, RELATED_BILLS)
-        .map((b) => ({
-          billId: b.billId,
-          billType: b.billType,
-          billTypeLabel: b.billTypeLabel,
-          billNumber: b.billNumber,
-          title: b.title,
-          progressStage: b.progressStage ?? null,
-          latestActionDate: b.latestActionDate ?? null,
-        }))
+        .map(relatedRow)
     : [];
 
-  return { journey, peers, related, billUpdatedAt: bill.updatedAt };
+  // The sponsor's newest other bills in the same Congress, for the bill page's
+  // "What next" block (an A/B test, flag bill-page-what-next). Newest by
+  // introduced date, which the index orders, so the order is real. Never a
+  // count: one short range read of SPONSOR_BILLS + 1 rows.
+  const sponsorId = bill.sponsorBioguideId;
+  const sponsorBills = sponsorId
+    ? (
+        await ctx.db
+          .query("bills")
+          .withIndex("by_sponsorBioguideId_and_congress_and_introducedDate", (q) =>
+            q.eq("sponsorBioguideId", sponsorId).eq("congress", bill.congress),
+          )
+          .order("desc")
+          .take(SPONSOR_BILLS + 1)
+      )
+        .filter((b) => b.billId !== bill.billId)
+        .slice(0, SPONSOR_BILLS)
+        .map(relatedRow)
+    : [];
+
+  return { journey, peers, related, sponsorBills, billUpdatedAt: bill.updatedAt };
 }
 
 /** Cosponsors a bill page draws with the page; the rest load when a reader asks. */
@@ -355,6 +367,22 @@ export const getCosponsors = query({
 
 /** How many same-topic bills a bill page links to. */
 const RELATED_BILLS = 5;
+
+/** The sponsor's other bills shown in a bill page's "What next" block. */
+const SPONSOR_BILLS = 3;
+
+/** One row of a bill page's short bill lists ("Keep reading", "What next"). */
+function relatedRow(b: Doc<"bills">) {
+  return {
+    billId: b.billId,
+    billType: b.billType,
+    billTypeLabel: b.billTypeLabel,
+    billNumber: b.billNumber,
+    title: b.title,
+    progressStage: b.progressStage ?? null,
+    latestActionDate: b.latestActionDate ?? null,
+  };
+}
 
 /**
  * Everything the bill page draws, in one call: the bill (as `getById` returns
