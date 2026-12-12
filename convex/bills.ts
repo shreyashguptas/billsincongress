@@ -417,7 +417,7 @@ function relatedRow(b: Doc<"bills"> | Doc<"billCards">) {
  * row, where the page used to make two calls that each read it. Nearly every
  * bill-page render is a crawler on a bill Convex has not cached, so bytes per
  * call are most of the site's database bill: ~22 KB before the slim copies,
- * ~11 KB with them (Dec 2026, every bill in the production copy).
+ * ~12.9 KB with them (Dec 2026, every bill in the production copy).
  */
 export const getPage = query({
   args: { billId: v.string() },
