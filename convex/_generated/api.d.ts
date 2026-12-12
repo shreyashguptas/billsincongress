@@ -72,6 +72,7 @@ import type * as reasoning from "../reasoning.js";
 import type * as savedBills from "../savedBills.js";
 import type * as searchQuery from "../searchQuery.js";
 import type * as sponsorIdentity from "../sponsorIdentity.js";
+import type * as sponsorLookup from "../sponsorLookup.js";
 import type * as sync from "../sync.js";
 import type * as syncStatus from "../syncStatus.js";
 import type * as users from "../users.js";
@@ -147,6 +148,7 @@ declare const fullApi: ApiFromModules<{
   savedBills: typeof savedBills;
   searchQuery: typeof searchQuery;
   sponsorIdentity: typeof sponsorIdentity;
+  sponsorLookup: typeof sponsorLookup;
   sync: typeof sync;
   syncStatus: typeof syncStatus;
   users: typeof users;

@@ -9,7 +9,7 @@
  */
 import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -148,5 +148,50 @@ describe("bills.list with a sponsor filter", () => {
 
     // Title Case would guess "Mccaul"; only the stored spelling reaches him.
     expect(await listAll(t, ["michael mccaul"])).toHaveLength(12);
+  });
+});
+
+describe("sponsor filter through the name lookup (convex/sponsorLookup.ts)", () => {
+  async function setUp(t: T) {
+    await insertBills(t, 7, { first: "Jacklyn", last: "Rosen", state: "NV" });
+    await insertBills(t, 5, { first: "Jacky", last: "Rosen", state: "NV" });
+    await insertBills(t, 30, { first: "Other", last: "Member", state: "NV" });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("congressStats", {
+        congress: 119, totalCount: 42, houseCount: 0, senateCount: 42, stageCounts: [], updatedAt: "2026-12-11",
+      });
+    });
+    // Written the way the nightly recount writes them: the member rows and
+    // their names in one mutation.
+    await t.mutation(internal.mutations.writeCongressSponsors, {
+      congress: 119,
+      sponsors: [
+        { sponsorName: "Jacky Rosen", sponsorState: "NV", billCount: 12, spellings: ["Jacklyn Rosen"] },
+        { sponsorName: "Other Member", sponsorState: "NV", billCount: 30 },
+      ],
+    });
+  }
+
+  test("a spelling reaches every one of the member's bills, and the count agrees", async () => {
+    const t = convexTest(schema, modules);
+    await setUp(t);
+    expect(await t.run((ctx) => ctx.db.query("congressSponsorNames").collect())).toHaveLength(3);
+    expect(await listAll(t, ["Jacklyn Rosen"])).toHaveLength(12);
+    expect(await listAll(t, ["jacky   ROSEN"])).toHaveLength(12);
+    const count = await t.query(api.bills.listCount, { congress: 119, sponsorFilter: ["Jacklyn Rosen"] });
+    expect(count).toEqual({ count: 12, exact: true });
+  });
+
+  test("a rewrite replaces the names with the rows, leaving none behind", async () => {
+    const t = convexTest(schema, modules);
+    await setUp(t);
+    await t.mutation(internal.mutations.writeCongressSponsors, {
+      congress: 119,
+      sponsors: [{ sponsorName: "Jacky Rosen", sponsorState: "NV", billCount: 12 }],
+    });
+    const names = await t.run((ctx) => ctx.db.query("congressSponsorNames").collect());
+    expect(names.map((n) => n.nameKey)).toEqual(["jacky rosen"]);
+    // The spelling no longer names her row, so only her "Jacky" bills match it.
+    expect(await listAll(t, ["Jacky Rosen"])).toHaveLength(5);
   });
 });

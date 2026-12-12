@@ -459,7 +459,7 @@ answer prompt from PostHog, and two keep members' official accounts current (the
 | `daily-feedback-picture-purge` | 09:15 daily | `feedbackPictures` | Delete each feedback picture, file and row, 180 days after it arrived (`feedback.purgeOldPictures`), 100 per run, rescheduling itself while more remain. The privacy policy promises the 180 days |
 | `daily-member-accounts-sync` | 07:40 daily | `memberAccounts` | Copy the suggested social media accounts from congress-legislators, apply `memberAccountOverrides.ts`, write the rows that changed (`memberAccounts.sync`). See "Members' official accounts" |
 | `daily-member-sites-check` | 08:10 daily | `memberAccounts` | Fetch each member's own .gov home page and confirm only the accounts it links (`memberAccounts.checkSites`), about ten minutes; the sites that blocked it are retried at +20 minutes, twice at most |
-| `resume-background-jobs` | Hourly at :23 | `backgroundJobs` | Runs `afterDeploy:run`, which restarts a one-off job whose chain died (heartbeat two hours old) and starts the first members' accounts sync if that table is empty. Two indexed reads when there is nothing to do. See "After-deploy jobs" |
+| `resume-background-jobs` | Hourly at :23 | `backgroundJobs` | Runs `afterDeploy:run`, which restarts a one-off job whose chain died (heartbeat two hours old), starts the first members' accounts sync if that table is empty, and fills the sponsor name lookup if a Congress lacks it. A handful of indexed reads when there is nothing to do. See "After-deploy jobs" |
 | `refresh-answer-prompt` | Every 5 minutes | `answerPrompts` | Copy the `answer-system` prompt version labelled `production` in PostHog prompt management (`answerPrompts.refresh`). A no-op until `POSTHOG_PERSONAL_API_KEY` is set. See "Answer prompt" |
 
 ### Throttling
@@ -880,6 +880,24 @@ bill that carries an id is matched by it. The picker keeps one entry per shown n
 every Congress, so a name one Congress never uses (Jacky Rosen's 117th-Congress bills all say
 "Jacklyn") is found there through the member's id in the other Congresses.
 
+**Reading only the members a filter names.** `/bills` resolves a sponsor filter through
+`convex/sponsorLookup.ts`, not by reading the member rows whole. `congressSponsorNames` holds one
+row per name a member row answers to (the `nameKey` of its shown name and of each spelling),
+written with the rows in the same transaction by `writeCongressSponsors`. The filter reads the
+lookup rows for the names it was given (`by_name_key`), then just the member rows they point at
+(`congressSponsors` by `by_congress_and_name`, and by `by_congress_and_bioguide` for a member
+found in another Congress), and hands those to `resolveSponsorRequest`, which only ever keeps
+rows like that, so the answer is the same. It used to read every member of the Congress
+(~550 rows, 144 KB) for both `list` and `listCount`, and every member of every Congress
+(~2,200 rows, 489 KB) for a name the Congress never uses: a sponsor page cost 342 KB of reads for
+a current member and 978 KB for a former one showing no bills, measured on production on
+11 Dec 2026, on ~3,100 sponsor-page requests a day. Until every Congress with member rows has its
+names written, the filter reads the old way (`legacySponsorRequest`), so it never answers from a
+half-built lookup; the deploy that added the table fills it (`sponsorLookup.writeMissingNames`, see
+"After-deploy jobs"). `scripts/truth/sponsor-lookup.test.ts` asks both ways for every name every
+member answers to, in every Congress of the production copy, and requires the same rows and
+spellings in the same order.
+
 **The backfill.** After the deploy, run once:
 
 ```bash
@@ -970,8 +988,8 @@ accounts it links), floor speeches, and the full text of bills (only a link).
 
 ### Precomputed analytics
 
-`congressStats`, `congressPolicyAreas`, `congressSponsors`, `congressChamberBreakdowns`,
-`committeeBaseRates`. See [interactive-dashboard.md](interactive-dashboard.md) for the full
+`congressStats`, `congressPolicyAreas`, `congressSponsors` (and its name lookup,
+`congressSponsorNames`), `congressChamberBreakdowns`, `committeeBaseRates`. See [interactive-dashboard.md](interactive-dashboard.md) for the full
 strategy, the rules for adding one, and the two incidents that produced them.
 
 ### Accounts and AI
@@ -1040,8 +1058,31 @@ What was left alone, and why:
   `getCongressDashboard`): ~0.2 GB a day between them, each read sized to the page it
   serves.
 
+**December 2026.** On 11 Dec the $15 cap was reached and Convex switched production off: from
+22:39 to 23:19 UTC every page that reads Convex failed ("You have exceeded the free plan limits,
+so your deployments have been disabled"). In the period from 16 Nov, reads ran at ~2.2 GB a day,
+flat (not a regression), 99.5% reads, on ~1.9 million calls; readers' page views were flat at
+~3,000–4,500 a week, so the growth since October was crawlers. By function, over 16 Nov–11 Dec:
+
+| Function | Reads | What drives it | Now |
+| --- | --- | --- | --- |
+| `bills.list` + `bills.listCount` | 27 GB (47%) | `/bills?sponsor=…` pages, ~3,100 requests a day from crawlers following member and bill-page links. Each resolved the filter by reading every member row of the Congress, twice, and every Congress for a former member: 342–978 KB a page | The members the filter names, by index ("Reading only the members a filter names") |
+| `bills.getPage` | 17.4 GB (30%) | ~32,000 bill-page renders a day for ~58,000 distinct bills, ~18 KB each. Convex's own cache already answers a repeat of the same bill at no read cost (tested: 15 of 16 repeats were cached), so the reads are crawlers each fetching different bills | Unchanged; a slimmer read of the related bills and cosponsors is the next lever |
+| `bills.listSorted`, hubs' counts | 3.3 GB | Hub pages | Unchanged |
+| `_system_job/snapshot_export` | 1.8 GB | The weekly accuracy-check copy of production (`accuracy.yml`) | Unchanged |
+| `bills.listForSitemap` | 1.7 GB | Reads whole bill documents to emit three fields; includes a full rebuild after the outage | Unchanged |
+| Everything scheduled | ~2 GB | Nightly sync and rollup recounts | Unchanged |
+
+A headless scraper (Chrome 148–150 with `Accept-Language: zh-CN,zh;q=0.9`, a new address per page
+from US, UK and Canadian hosts) made ~10,000 requests a day, most of them in-site navigations,
+which skip the edge cache. The Cloudflare custom rule "Check the zh-CN headless scraper"
+(Security → Security rules) gives requests whose first language is `zh-CN` a managed challenge,
+exempting verified bots and `/_next/` files; PostHog counted 78 page views by readers with that
+language in the 30 days before, against ~26,000 by the scraper, and a person passes the check.
+
 Before adding anything that runs on a schedule or on every page render, multiply its reads
-by how often it runs. The four leaks above each looked small per call.
+by how often it runs. The four leaks above each looked small per call, and so did the sponsor
+filter's member read.
 
 ---
 
@@ -2971,8 +3012,9 @@ confidently and with working citations, because the fix had been merged and neve
 **After-deploy jobs.** The workflow's last step, "Start after-deploy jobs", runs
 `convex run afterDeploy:run` with the same key (`convex/afterDeploy.ts`). It starts what a new
 feature needs once, so a merge ships whole instead of waiting on a command someone has to
-remember: the first members' accounts sync and site check when `memberAccounts` is empty, and
-the cosponsors backfill until it has finished. Every step does nothing when its work is done or
+remember: the first members' accounts sync and site check when `memberAccounts` is empty, the
+cosponsors backfill until it has finished, and the one-time fill of `congressSponsorNames` from the
+member rows already stored, while any Congress with member rows has no names. Every step does nothing when its work is done or
 already running, so it runs on every deploy, and two quick merges never start a job twice. The
 hourly `resume-background-jobs` cron runs the same function, so a job whose chain died between
 merges is restarted within the hour. It

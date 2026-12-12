@@ -436,7 +436,29 @@ export default defineSchema({
     // flagged complete — and "who introduced the fewest bills in California"
     // named the wrong person by 20 places. 250 of the 550 members of the 119th
     // were unreachable entirely.
-    .index("by_congress_and_state", ["congress", "sponsorState"]),
+    .index("by_congress_and_state", ["congress", "sponsorState"])
+    // A sponsor filter on /bills reads only the members it names
+    // (convex/sponsorLookup.ts): their rows by shown name, and a member found
+    // in another Congress by id. It used to read every member of the Congress,
+    // and every Congress for a former member, on each of the ~3,000 sponsor
+    // page requests a day, the largest share of the site's database reads.
+    .index("by_congress_and_name", ["congress", "sponsorName"])
+    .index("by_congress_and_bioguide", ["congress", "sponsorBioguideId"]),
+
+  // Every name a congressSponsors row answers to (its shown name and each
+  // spelling its bills carry), normalised by catalog/sponsorName.ts `nameKey`.
+  // Written with the rows by mutations.writeCongressSponsors; the lookup a
+  // sponsor filter starts from.
+  congressSponsorNames: defineTable({
+    nameKey: v.string(),
+    congress: v.number(),
+    // The congressSponsors row this name belongs to: its shown name (with the
+    // Congress, the by_congress_and_name key) and its member id, if any.
+    sponsorName: v.string(),
+    sponsorBioguideId: v.optional(v.string()),
+  })
+    .index("by_name_key", ["nameKey", "congress"])
+    .index("by_congress", ["congress"]),
 
   // Precomputed party / state / monthly aggregations per (congress, chamber).
   // Replaces the per-load 13K-doc scan in getChamberDeepBreakdown — homepage

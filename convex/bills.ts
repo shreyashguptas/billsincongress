@@ -25,11 +25,13 @@ import {
   candidateSurnames,
   mergeSponsorRows,
   nameKey,
-  resolveSponsorRequest,
 } from "./catalog/sponsorName";
 import type { SponsorRequest } from "./catalog/sponsorName";
 import { officialAccounts, type OfficialAccounts } from "./memberAccounts";
 import { EXTRA_COSPONSORS } from "./syncStatus";
+// Who a sponsor filter means: every spelling and id of the members it names,
+// read through an index (see that file for why).
+import { sponsorRequestFor } from "./sponsorLookup";
 
 // Generous safety caps; real bills have only a handful of each.
 const MAX_SUMMARIES_PER_BILL = 50;
@@ -841,38 +843,6 @@ function surnameSpellings(surname: string): string[] {
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
     .join(" ");
   return [...new Set([trimmed, title, trimmed.toUpperCase()])];
-}
-
-/**
- * Who a sponsor filter means in one Congress: every spelling and id of the
- * members it names (resolveSponsorRequest). "Jacky Rosen" then reaches the 7 of
- * her 80 bills in the 119th that are spelled "Jacklyn Rosen". A name this
- * Congress never uses (the picker's one name for a member across Congresses) is
- * found here through the member's id in the other Congresses.
- */
-async function sponsorRequestFor(
-  ctx: QueryCtx,
-  congress: number,
-  names: string[] | undefined,
-): Promise<SponsorRequest<Doc<"congressSponsors">> | null> {
-  if (!names || names.length === 0) return null;
-  const rows = await ctx.db
-    .query("congressSponsors")
-    .withIndex("by_congress", (q) => q.eq("congress", congress))
-    .take(10000);
-  const request = resolveSponsorRequest(rows, names);
-  const covered = names.every((name) =>
-    request.rows.some((row) =>
-      [row.sponsorName, ...(row.spellings ?? [])].some((n) => normaliseName(n) === normaliseName(name)),
-    ),
-  );
-  if (covered) return request;
-  const everywhere = await ctx.db.query("congressSponsors").take(10000);
-  return resolveSponsorRequest(
-    rows,
-    names,
-    everywhere.filter((row) => row.congress !== congress),
-  );
 }
 
 /**

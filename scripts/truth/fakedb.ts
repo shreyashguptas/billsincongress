@@ -28,6 +28,7 @@
  * use it skip cleanly when .truth-cache is absent.
  */
 import { readFileSync, existsSync } from "node:fs";
+import { sponsorNameRows } from "../../convex/sponsorLookup";
 import { join } from "node:path";
 
 const CACHE_DIR = ".truth-cache";
@@ -406,6 +407,25 @@ export function loadFakeCtx(
   const schema = parseSchema(readFileSync(SCHEMA_PATH, "utf8"));
   const loaded: Record<string, Row[]> = {};
   for (const t of tables) loaded[t] = readTable(t);
+  // Derived, not dumped: the names the sponsor filter looks members up by are
+  // written from the member rows (mutations.writeCongressSponsors), so the fake
+  // builds them the same way rather than trusting a copy that could lag.
+  if (loaded.congressSponsors && !loaded.congressSponsorNames) {
+    loaded.congressSponsorNames = derivedSponsorNames(loaded.congressSponsors);
+  }
   cached = { db: new FakeDb(loaded, schema) };
   return cached;
+}
+
+/** congressSponsorNames as writeCongressSponsors writes it, from the member rows. */
+export function derivedSponsorNames(sponsors: Row[]): Row[] {
+  const congresses = [...new Set(sponsors.map((r) => r.congress as number))].sort((a, b) => a - b);
+  let n = 0;
+  return congresses.flatMap((congress) =>
+    sponsorNameRows(congress, sponsors.filter((r) => r.congress === congress) as never).map((row) => ({
+      ...row,
+      _id: `derived-name-${n}`,
+      _creationTime: n++,
+    })),
+  );
 }
