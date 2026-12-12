@@ -390,7 +390,8 @@ A part of the page the reader can do without never sends its failure to a bounda
 `useQuery` throws when its query fails, so the Save and Alert buttons, the header's account
 menu, the sign-in sync and welcome dialog, and the home page's live chart read through
 `useOptionalQuery` (`lib/use-optional-query.ts`) instead: a failed query reads as `undefined`,
-the same as still loading, and is reported to error tracking once. On 11 Dec 2026, when Convex
+the same as still loading, and is reported to error tracking once by each widget that reads it
+(one failed `users.currentUser` can send up to four, one per widget). On 11 Dec 2026, when Convex
 refused every request for 40 minutes, six readers who already had a bill open lost the whole
 page to the error screen because the Save button could not ask whether the bill was saved.
 Plain `useQuery` stays where the page has nothing to show without the answer (the account
