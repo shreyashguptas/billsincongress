@@ -28,6 +28,7 @@ import {
 } from "./catalog/sponsorName";
 import type { SponsorRequest } from "./catalog/sponsorName";
 import { officialAccounts, type OfficialAccounts } from "./memberAccounts";
+import { cardsReady } from "./billCards";
 import { EXTRA_COSPONSORS } from "./syncStatus";
 // Who a sponsor filter means: every spelling and id of the members it names,
 // read through an index (see that file for why).
@@ -205,10 +206,13 @@ const MAX_JOURNEY_ACTIONS = 1000;
  */
 async function billJourneyAndPeers(ctx: QueryCtx, bill: Doc<"bills">) {
   const args = { billId: bill.billId };
-  const actions = await ctx.db
-    .query("billActions")
-    .withIndex("by_billId", (q) => q.eq("billId", args.billId))
-    .take(MAX_JOURNEY_ACTIONS + 1);
+  const [actions, useCards] = await Promise.all([
+    ctx.db
+      .query("billActions")
+      .withIndex("by_billId", (q) => q.eq("billId", args.billId))
+      .take(MAX_JOURNEY_ACTIONS + 1),
+    cardsReady(ctx),
+  ]);
   const journey =
     actions.length > MAX_JOURNEY_ACTIONS
       ? null
@@ -252,15 +256,25 @@ async function billJourneyAndPeers(ctx: QueryCtx, bill: Doc<"bills">) {
   // were reachable almost only through the sitemap, and Bing indexed 13.3K of
   // the 56.8K it knew (Oct 2026). Each page now links to its neighbours. One
   // indexed range read of RELATED_BILLS + 1 rows; the bill itself is skipped.
+  // Read from the bills' slim cards once every bill has one (convex/billCards.ts):
+  // the same rows in the same order, at half the bytes.
   const related = policyAreaName
     ? (
-        await ctx.db
-          .query("bills")
-          .withIndex("by_congress_policy_area_and_latest_action", (q) =>
-            q.eq("congress", bill.congress).eq("policyAreaName", policyAreaName),
-          )
-          .order("desc")
-          .take(RELATED_BILLS + 1)
+        useCards
+          ? await ctx.db
+              .query("billCards")
+              .withIndex("by_congress_policy_area_and_latest_action", (q) =>
+                q.eq("congress", bill.congress).eq("policyAreaName", policyAreaName),
+              )
+              .order("desc")
+              .take(RELATED_BILLS + 1)
+          : await ctx.db
+              .query("bills")
+              .withIndex("by_congress_policy_area_and_latest_action", (q) =>
+                q.eq("congress", bill.congress).eq("policyAreaName", policyAreaName),
+              )
+              .order("desc")
+              .take(RELATED_BILLS + 1)
       )
         .filter((b) => b.billId !== bill.billId)
         .slice(0, RELATED_BILLS)
@@ -274,13 +288,21 @@ async function billJourneyAndPeers(ctx: QueryCtx, bill: Doc<"bills">) {
   const sponsorId = bill.sponsorBioguideId;
   const sponsorBills = sponsorId
     ? (
-        await ctx.db
-          .query("bills")
-          .withIndex("by_sponsorBioguideId_and_congress_and_introducedDate", (q) =>
-            q.eq("sponsorBioguideId", sponsorId).eq("congress", bill.congress),
-          )
-          .order("desc")
-          .take(SPONSOR_BILLS + 1)
+        useCards
+          ? await ctx.db
+              .query("billCards")
+              .withIndex("by_sponsor_congress_and_introduced", (q) =>
+                q.eq("sponsorBioguideId", sponsorId).eq("congress", bill.congress),
+              )
+              .order("desc")
+              .take(SPONSOR_BILLS + 1)
+          : await ctx.db
+              .query("bills")
+              .withIndex("by_sponsorBioguideId_and_congress_and_introducedDate", (q) =>
+                q.eq("sponsorBioguideId", sponsorId).eq("congress", bill.congress),
+              )
+              .order("desc")
+              .take(SPONSOR_BILLS + 1)
       )
         .filter((b) => b.billId !== bill.billId)
         .slice(0, SPONSOR_BILLS)
@@ -373,8 +395,8 @@ const RELATED_BILLS = 5;
 /** The sponsor's other bills shown in a bill page's "What next" block. */
 const SPONSOR_BILLS = 3;
 
-/** One row of a bill page's short bill lists ("Keep reading", "What next"). */
-function relatedRow(b: Doc<"bills">) {
+/** One row of a bill page's short bill lists ("Keep reading", "What next"), from a bill or its card. */
+function relatedRow(b: Doc<"bills"> | Doc<"billCards">) {
   return {
     billId: b.billId,
     billType: b.billType,
@@ -388,11 +410,14 @@ function relatedRow(b: Doc<"bills">) {
 
 /**
  * Everything the bill page draws, in one call: the bill (as `getById` returns
- * it), its journey and peers, the sponsor's official accounts (one indexed
- * read of `memberAccounts`), and the first cosponsors with theirs (one read
- * of the bill's cosponsors, and one of `memberAccounts` for each shown). One call and one read of the bill row, where
- * the page used to make two calls that each read it. Nearly every bill-page
- * render is a crawler, so this is most of the site's database bill.
+ * it), its journey and peers, its two short bill lists (from `billCards`), the
+ * sponsor's official accounts (one indexed read of `memberShownAccounts`), and
+ * the first cosponsors with theirs (one read of the bill's cosponsors, and one
+ * of `memberShownAccounts` for each shown). One call and one read of the bill
+ * row, where the page used to make two calls that each read it. Nearly every
+ * bill-page render is a crawler on a bill Convex has not cached, so bytes per
+ * call are most of the site's database bill: ~22 KB before the slim copies,
+ * ~11 KB with them (Dec 2026, every bill in the production copy).
  */
 export const getPage = query({
   args: { billId: v.string() },

@@ -200,11 +200,14 @@ describe("confirmations never outlive their check", () => {
       now: "2026-11-01T08:10:00Z",
     });
     // Forge an older confirmation, as a returning member's row might carry.
+    // A raw write skips the trigger, so rewrite the shown row as it would.
     await t.run(async (ctx) => {
       const r = (await ctx.db.query("memberAccounts").withIndex("by_bioguideId", (q) => q.eq("bioguideId", "M000000")).unique())!;
       await ctx.db.patch(r._id, {
         accounts: r.accounts.map((a) => (a.confirmedAt ? { ...a, confirmedAt: "2026-10-01T08:10:00Z" } : a)),
       });
+      const { writeShownAccounts } = await import("./memberShownAccounts");
+      await writeShownAccounts(ctx, "M000000", await ctx.db.get(r._id));
     });
     const shown = await t.run((ctx) =>
       ctx.db.query("memberAccounts").withIndex("by_bioguideId", (q) => q.eq("bioguideId", "M000000")).unique(),

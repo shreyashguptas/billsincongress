@@ -12,7 +12,7 @@
  * contains users, chats, chatMessages, authSessions, authAccounts and every
  * other table, i.e. readers' identities and everything they have ever asked.
  * None of that belongs in a scratch directory on a laptop, so:
- *   - only the eight tables in TABLES are ever taken out of the zip, one at a
+ *   - only the tables in TABLES are ever taken out of the zip, one at a
  *     time with `unzip -p`, so the personal tables are never written to disk at
  *     all;
  *   - the zip itself is deleted in a `finally`, including when the export or an
@@ -68,6 +68,14 @@ const TABLES = [
   "congressChamberBreakdowns",
   "billSummaries",
   "billSubjects",
+  // What a bill page reads beyond the above (bills.getPage), so its output can
+  // be checked against every bill: text-version links, cosponsor lists, the
+  // committee base-rate buckets, and members' confirmed official accounts. All
+  // public record about bills and members of Congress; nothing about readers.
+  "billText",
+  "billCosponsors",
+  "committeeBaseRates",
+  "memberAccounts",
 ] as const;
 
 const KEY_HELP =

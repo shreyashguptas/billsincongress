@@ -222,6 +222,41 @@ class SearchFilterBuilder {
 // Query
 // ---------------------------------------------------------------------------
 
+const sortedCache = new WeakMap<Row[], Map<string, Row[]>>();
+const groupedCache = new WeakMap<Row[], Map<string, Map<string, Row[]>>>();
+
+/** A table's rows in index order, sorted once per table and index. */
+function sortedIndex(all: Row[], name: string, fields: string[]): Row[] {
+  let byIndex = sortedCache.get(all);
+  if (!byIndex) sortedCache.set(all, (byIndex = new Map()));
+  let rows = byIndex.get(name);
+  if (!rows) byIndex.set(name, (rows = [...all].sort(compareByFields(fields))));
+  return rows;
+}
+
+/** Distinct per type, as Convex compares types before values. */
+function groupKey(v: unknown): string {
+  return `${typeRank(v)}:${String(v)}`;
+}
+
+/** The index's rows split by their first field's value, each part still in index order. */
+function groupedIndex(all: Row[], name: string, fields: string[]): Map<string, Row[]> {
+  let byIndex = groupedCache.get(all);
+  if (!byIndex) groupedCache.set(all, (byIndex = new Map()));
+  let groups = byIndex.get(name);
+  if (!groups) {
+    groups = new Map();
+    for (const row of sortedIndex(all, name, fields)) {
+      const key = groupKey(row[fields[0]]);
+      const part = groups.get(key);
+      if (part) part.push(row);
+      else groups.set(key, [row]);
+    }
+    byIndex.set(name, groups);
+  }
+  return groups;
+}
+
 class FakeQuery {
   private rows: Row[];
   private direction: "asc" | "desc" = "asc";
@@ -246,9 +281,14 @@ class FakeQuery {
     }
     const builder = new IndexRangeBuilder(fields, name);
     if (fn) fn(builder);
-    this.rows = this.all
-      .filter((r) => matchesBounds(r, builder.bounds))
-      .sort(compareByFields(fields));
+    // Same rows in the same order as filtering and sorting the whole table,
+    // read from a per-index copy sorted once (and grouped by the first field
+    // for an equality on it), so a test can run a handler for every bill.
+    const sorted = sortedIndex(this.all, name, fields);
+    const first = builder.bounds[0];
+    const candidates =
+      first?.op === "eq" ? (groupedIndex(this.all, name, fields).get(groupKey(first.value)) ?? []) : sorted;
+    this.rows = candidates.filter((r) => matchesBounds(r, builder.bounds));
     this.ordered = true;
     return this;
   }
