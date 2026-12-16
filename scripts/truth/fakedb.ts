@@ -335,6 +335,18 @@ class FakeQuery {
   async first(): Promise<Row | null> {
     return this.materialise()[0] ?? null;
   }
+  /**
+   * Convex's `.unique()`: the one matching row, null for none, and an error
+   * for more than one, as the real query throws. bill-page.test.ts wraps it;
+   * without it here the Next.js type check failed every build from #282 on.
+   */
+  async unique(): Promise<Row | null> {
+    const rows = this.materialise();
+    if (rows.length > 1) {
+      throw new Error(`unique() on '${this.table}' matched ${rows.length} rows; Convex throws here too.`);
+    }
+    return rows[0] ?? null;
+  }
 }
 
 // ---------------------------------------------------------------------------
