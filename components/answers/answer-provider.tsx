@@ -21,6 +21,7 @@ import {
   type Turn as StoredTurn,
 } from '@/lib/transcript-cap';
 import type { AnswerScope } from '@/lib/answer-scope';
+import type { WebSource } from '@/lib/answer-format';
 import { answerRatedProps, type AnswerVerdict } from '@/lib/answer-rating';
 import {
   billIdFor,
@@ -60,13 +61,6 @@ import type { WorkEntry } from './work-log';
  * measurable instead of guessed at.
  */
 const ANSWER_STALL_MS = 45_000;
-
-export interface WebSource {
-  handle: string;
-  url: string;
-  title?: string;
-  excerpt: string;
-}
 
 export interface Turn {
   id: string;
@@ -170,7 +164,7 @@ export function AnswerProvider({ children }: { children: React.ReactNode }) {
   const [chatId, setChatId] = useState<Id<'chats'> | null>(null);
   const [resumeId, setResumeId] = useState<Id<'chats'> | null>(null);
   const [pendingHandoff, setPendingHandoff] = useState<StoredTurn[] | null>(null);
-  const [published, setPublishedState] = useState<PublishedContext | null>(null);
+  const [published, setPublished] = useState<PublishedContext | null>(null);
 
   const pathname = usePathname();
   const { isAuthenticated } = useConvexAuth();
@@ -304,10 +298,6 @@ export function AnswerProvider({ children }: { children: React.ReactNode }) {
     },
     [openPanel, closePanel],
   );
-
-  const setPublished = useCallback((next: PublishedContext | null) => {
-    setPublishedState(next);
-  }, []);
 
   const noteNavReason = useCallback((reason: CloseReason) => {
     navReasonRef.current = reason;

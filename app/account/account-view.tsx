@@ -13,7 +13,7 @@ import { billingErrorCode, planCardView } from "@/lib/pro";
 import { formatCongressProse } from "@/lib/congress";
 import { cn } from "@/lib/utils";
 import { StageTrack, StatusPill } from "@/components/brand/status";
-import { AvatarMark, initialsFor, ProPill, SpectrumStrip } from "@/components/brand/pro-mark";
+import { initialsFor, ProPill, SpectrumStrip } from "@/components/brand/pro-mark";
 import { AvatarButton, type AvatarActions, type AvatarSource } from "@/components/account/avatar-button";
 import { ChangePasswordButton } from "@/components/account/change-password-button";
 import { Alert } from "@/components/ui/alert";
@@ -145,8 +145,7 @@ export function AccountView({
   openPortal: () => Promise<{ url: string }>;
   toggleAlert: (args: { billId: string }) => Promise<{ following: boolean }>;
   onSignOut: () => void | Promise<void>;
-  /** Absent in drawings of the page (no Convex): the avatar is then just a picture. */
-  avatarActions?: AvatarActions;
+  avatarActions: AvatarActions;
 }) {
   const verified = Boolean(user.emailVerificationTime);
   const isPro = billing?.plan === "pro";
@@ -157,18 +156,14 @@ export function AccountView({
       {/* You: the avatar, in the spectrum ring on Pro — the persistent Pro mark. */}
       <header className="rounded-lg border border-line bg-raised">
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:gap-7 sm:p-8">
-          {avatarActions ? (
-            <AvatarButton
-              initials={initialsFor(user.name ?? user.email)}
-              src={user.avatarUrl ?? null}
-              source={user.avatarSource ?? null}
-              hasGooglePicture={user.hasGooglePicture ?? false}
-              pro={isPro}
-              actions={avatarActions}
-            />
-          ) : (
-            <AvatarMark initials={initialsFor(user.name ?? user.email)} src={user.avatarUrl} pro={isPro} size="lg" />
-          )}
+          <AvatarButton
+            initials={initialsFor(user.name ?? user.email)}
+            src={user.avatarUrl ?? null}
+            source={user.avatarSource ?? null}
+            hasGooglePicture={user.hasGooglePicture ?? false}
+            pro={isPro}
+            actions={avatarActions}
+          />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="label-eyebrow">Account</p>
@@ -182,11 +177,11 @@ export function AccountView({
               )}
             </div>
             {/* The reader's name: kept out of session replay. */}
-            <h1 className={cn(PRIVATE_TEXT_CLASS, "mt-2 text-display-md text-ink [overflow-wrap:anywhere] sm:text-display-lg")}>
+            <h1 className={cn(PRIVATE_TEXT_CLASS, "mt-2 text-display-md text-ink wrap-anywhere sm:text-display-lg")}>
               {displayName}
             </h1>
             <p className="mt-2 flex flex-wrap items-center gap-2 text-ui text-ink-2">
-              <span className="[overflow-wrap:anywhere]">{user.email ?? "—"}</span>
+              <span className="wrap-anywhere">{user.email ?? "—"}</span>
               {verified ? <Badge variant="secondary">Verified</Badge> : <Badge variant="outline">Unverified</Badge>}
             </p>
             {!verified && (
@@ -341,7 +336,7 @@ function BillStage({
     return (
       <div className="flex w-full flex-col items-start gap-2 sm:items-end">
         <StatusPill stage={stage} billType={billType} />
-        <StageTrack stage={stage} billType={billType} amendment={amendment} className="w-full max-w-[12rem]" />
+        <StageTrack stage={stage} billType={billType} amendment={amendment} className="w-full max-w-48" />
       </div>
     );
   }

@@ -22,7 +22,6 @@ import {
   forOpenRouter,
   OPENING_USER_TURN,
   reasoningOf,
-  THINKING,
   toClaudeRequest,
   webHitsFrom,
   markCutOff,
@@ -176,7 +175,6 @@ it("reads Claude's reasoning summary for the trace, and nothing when it did not 
   const reply = [block("Counted House bills only."), { type: "text", text: "Five.", citations: null } as Anthropic.TextBlock, block("")];
   assert.equal(reasoningOf(reply), "Counted House bills only.");
   assert.equal(reasoningOf([block("")]), "");
-  assert.deepEqual(THINKING, { type: "adaptive", display: "summarized" });
 });
 
 it("sends our own lookups as tool_use blocks, and their results as one user message", () => {

@@ -135,7 +135,7 @@ export function Hemicycle({
   // in the list — an all-Republican chamber that no data supports.
   if (totalBills === 0) {
     return (
-      <div className="flex aspect-[80/41] w-full items-center justify-center rounded-t-full border border-dashed border-line">
+      <div className="flex aspect-80/41 w-full items-center justify-center rounded-t-full border border-dashed border-line">
         <p className="max-w-xs text-center text-sm text-ink-3">
           The party breakdown for this Congress hasn&rsquo;t been built yet. It fills in after the next nightly update.
         </p>
@@ -239,12 +239,10 @@ export function WellReadout({
   hover,
   bills,
   laws,
-  scope,
 }: {
   hover: PartyKey | null;
   bills: PartyCounts;
   laws: PartyCounts;
-  scope?: string;
 }) {
   const p = hover ? PARTIES.find((x) => x.key === hover)! : null;
   const b = p ? bills[p.key] : PARTIES.reduce((s, x) => s + bills[x.key], 0);
@@ -253,9 +251,9 @@ export function WellReadout({
     <div key={hover ?? 'all'} className="animate-fade-in">
       <p className="label-eyebrow inline-flex items-center gap-1.5 text-ink-2">
         {p && <PartyDot party={p.key} />}
-        {p ? p.label : scope ?? 'Bills and resolutions'}
+        {p ? p.label : 'Bills and resolutions'}
       </p>
-      <p className="mt-1 font-serif text-[4rem] font-normal leading-none tracking-[-0.03em] text-ink tabular sm:text-[length:min(8rem,calc(var(--hollow)*62cqw))]">
+      <p className="mt-1 font-serif text-[4rem] font-normal leading-none tracking-[-0.03em] text-ink tabular sm:text-[min(8rem,calc(var(--hollow)*62cqw))]">
         {fmt(l)}
       </p>
       <p className="mt-2 text-ui text-ink-2 sm:text-base">

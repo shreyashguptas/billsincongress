@@ -18,7 +18,7 @@ illustrative of magnitude, not as live values.
 | Dashboard queries | `convex/bills.ts` — `getAllCongressOverview`, `getCongressDashboard`, `getChamberDeepBreakdown` |
 | Recompute jobs | `convex/mutations.ts`, orchestrated from `convex/congressApi.ts` |
 | Precomputed tables | `convex/schema.ts` |
-| Design language | [`brand.md`](brand.md); tokens in `app/globals.css`, `tailwind.config.ts`; fonts in `app/fonts/index.ts` |
+| Design language | [`brand.md`](brand.md); tokens and the Tailwind configuration in `app/globals.css`; fonts in `app/fonts/index.ts` |
 
 **There is no charting library** — every chart is hand-built from `div`s or inline SVG with
 computed sizes. Every section in `home/` takes the same `HomeProps` object, built once in
@@ -109,8 +109,8 @@ page are progress stage 100 only, the same definition `statusBreakdown.becameLaw
 
 Sections 3 through 8 each carry an "Ask about this" question that interpolates the
 current Congress (for example *"Why do most bills never leave committee in the 119th
-Congress?"*) and renders an `AskAbout` button (it takes optional `className` and `children`, which the
-topic wheel uses for its inline "Ask what they're about"). The comment in `dashboard-client.tsx` states
+Congress?"*) and renders an `AskAbout` button (it takes a required `className` and `children`; the
+topic wheel uses them for its inline "Ask what they're about"). The comment in `dashboard-client.tsx` states
 the rule: this sits **alongside** the drill-down and never replaces it, because browsing and
 asking are different intents.
 
@@ -170,8 +170,10 @@ The cold-start fallbacks are still asked.
 
 ## The queries
 
-Four calls, issued server-side in `loadDashboardData` and mirrored as live `useQuery`
-subscriptions on the client.
+Four calls, issued server-side in `loadDashboardData` and mirrored as live subscriptions on
+the client through `useOptionalQuery` (`lib/use-optional-query.ts`). If a live query fails, the
+historical chart keeps the server snapshot and a newly picked Congress stays in its loading
+state; the home page is never replaced by the error screen.
 
 | Query | Args | Reads | Returns |
 | --- | --- | --- | --- |
@@ -199,6 +201,7 @@ the read. See [Known gaps](#known-gaps).
 | `congressStats` | `writeCongressStats` (patch-or-insert) | 3. Besides the stage ladder, each carries `typeCounts` (measures per type) and `resolutionStageCounts` (simple and concurrent resolutions per stage) |
 | `congressPolicyAreas` | `writeCongressPolicyAreas` (delete-all-then-insert in one transaction) | ≤ 33 per Congress (31 for the 119th). Each row also carries `stageCounts` (the same bills by stage, counted in the same pass, so they sum to `count`) and `countedAt`, which the bill page's "Among its peers" dot field reads through `bills.getPage` (one row, by the `by_congress_and_policy_area` index) |
 | `congressSponsors` | `writeCongressSponsors` (delete-all-then-insert) | ~550 per Congress. One row per *member*, keyed by Congress.gov's member id once bills carry it (`buildSponsorRows`), with every spelling their bills use in `spellings`. Before the `backfillSponsorIdentity` run, rows without ids are one per name and state. See "One member, several spellings" in `overview.md` |
+| `congressSponsorNames` | `writeCongressSponsors`, with the member rows, in the same transaction | One per name a member row answers to (`nameKey` of its shown name and each spelling), ~600 per Congress. The lookup a `/bills` sponsor filter starts from (`convex/sponsorLookup.ts`); see "Reading only the members a filter names" in `overview.md` |
 | `congressChamberBreakdowns` | `writeCongressChamberBreakdown` (patch-or-insert) | 6 (3 Congresses × 2 chambers) |
 
 `stateCounts` is stored as an **array rather than a record**, because Convex object keys must
@@ -267,7 +270,7 @@ below, not performance.
 
 | Trigger | What it refreshes |
 | --- | --- |
-| The **last** bill type of a sync ending, if the sync touched any bill | `recomputeCongressRollups`: stats, policy areas, sponsors, both chamber breakdowns. Each type's chain calls `mutations.finishSyncType` on every path that ends it (done, nothing to list, list fetch failed); exactly one gets `last: true`. Fires nightly off `daily-incremental-sync` (01:00 UTC) and weekly off `weekly-full-sync` (Sun 02:00 UTC), both **current** Congress only |
+| The **last** bill type of a sync ending, if the sync touched any bill | `recomputeCongressRollups`: stats, policy areas, sponsors, both chamber breakdowns. Each type's chain calls `mutations.finishSyncType` on every path that ends it (done, nothing to list, list fetch failed); exactly one gets `last: true`, and that call also closes the run's `syncSnapshots` row (`completed`, or `failed` if any type's fetch failed; overview.md, "Sync runs"). Fires nightly off `daily-incremental-sync` (01:00 UTC) and weekly off `weekly-full-sync` (Sun 02:00 UTC), both **current** Congress only |
 | Cron `daily-recompute-stats`, 04:00 UTC | `recomputeAllStats({ only: "current" })`: the current Congress's stats and both chamber breakdowns. A safety net for a sync that died part-way |
 | Cron `weekly-recompute-all-stats`, Thu 04:00 UTC | `recomputeAllStats({ only: "finished" })`: stats and both chamber breakdowns for every **finished** Congress, the day after Wednesday's repair pass |
 | `reconcileMissingBills` completing a Congress | `recomputeCongressRollups` |

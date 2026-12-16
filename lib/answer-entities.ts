@@ -11,6 +11,8 @@
  * Pure module so it carries unit tests.
  */
 
+import { topicSlug } from './hubs';
+
 export interface EntityRef {
   kind: 'bill' | 'sponsor' | 'topic' | 'state';
   id: string;
@@ -38,13 +40,6 @@ function withoutUnknownDirectives(text: string): string {
   return text.replace(UNKNOWN_DIRECTIVE, '');
 }
 
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
 function toRef(directive: string, rawId: string, allowed: Set<string>): EntityRef | null {
   const id = rawId.trim();
   if (id === '') return null;
@@ -59,7 +54,7 @@ function toRef(directive: string, rawId: string, allowed: Set<string>): EntityRe
       // Handles are `topics:<congress>:<name>` — match on the name part.
       const ok = [...allowed].some((h) => h.startsWith('topics:') && h.endsWith(`:${id}`));
       if (!ok) return null;
-      return { kind: 'topic', id, href: `/bills/topic/${slugify(id)}` };
+      return { kind: 'topic', id, href: `/bills/topic/${topicSlug(id)}` };
     }
 
     case 'sponsor': {

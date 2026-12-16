@@ -60,8 +60,3 @@ export function classifySyncState(
   if (syncedEndpoints >= SYNC_COMPLETE) return "complete";
   return "partial";
 }
-
-/** True when a bill still needs repair (legacy or partial). */
-export function isIncompleteMask(syncedEndpoints: number | undefined): boolean {
-  return classifySyncState(syncedEndpoints) !== "complete";
-}

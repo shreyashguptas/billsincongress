@@ -7,7 +7,7 @@
  * wrongly hidden if the reading were off.
  */
 import assert from "node:assert/strict";
-import { confirmOnPage, isLinkedFrom, isOfficialHost, linkKey, linkedAccounts, looksBlocked } from "./memberAccountsVerify";
+import { confirmOnPage, isOfficialHost, linkKey, linkedAccounts, looksBlocked } from "./memberAccountsVerify";
 
 let passed = 0;
 const failures: string[] = [];
@@ -123,8 +123,8 @@ it("decodes &amp; in hrefs and reads single-quoted ones", () => {
 it("confirms only the exact account the page links", () => {
   // Rep. Clarke's site links repyvetteclarke; the volunteer file has a typo.
   const page = linkedAccounts(`<a href="https://www.instagram.com/repyvetteclarke">IG</a>`);
-  assert.equal(isLinkedFrom(page, "instagram", "https://www.instagram.com/repyvettedclarke/", "@repyvettedclarke"), false);
-  assert.equal(isLinkedFrom(page, "instagram", "https://www.instagram.com/repyvetteclarke/", "@repyvetteclarke"), true);
+  assert.equal(confirmOnPage(page, { platform: "instagram", url: "https://www.instagram.com/repyvettedclarke/", label: "@repyvettedclarke" }), null);
+  assert.notEqual(confirmOnPage(page, { platform: "instagram", url: "https://www.instagram.com/repyvetteclarke/", label: "@repyvetteclarke" }), null);
 });
 
 it("sends the reader to the YouTube address the site linked, never one it did not", () => {
@@ -168,7 +168,7 @@ it("accepts only https house.gov and senate.gov as the page a check read", () =>
 
 it("does not confirm an account from a different platform with the same name", () => {
   const page = linkedAccounts(`<a href="https://www.instagram.com/repfine/">IG</a>`);
-  assert.equal(isLinkedFrom(page, "x", "https://x.com/repfine", "@repfine"), false);
+  assert.equal(confirmOnPage(page, { platform: "x", url: "https://x.com/repfine", label: "@repfine" }), null);
 });
 
 it("recognises a firewall's refusal page", () => {

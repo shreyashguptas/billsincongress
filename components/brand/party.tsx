@@ -25,17 +25,20 @@ export function PartyTag({
   party,
   state,
   className,
+  nameClassName,
 }: {
   name: string;
   party?: string | null;
   state?: string | null;
   className?: string;
+  /** Extra classes for the name alone, e.g. a link's underline (a flex child does not inherit one). */
+  nameClassName?: string;
 }) {
   const code = [party, state].filter(Boolean).join('-');
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-2 text-sm font-medium text-ink', className)}>
       <PartyDot party={party} />
-      <span className="truncate">{name}</span>
+      <span className={cn('truncate', nameClassName)}>{name}</span>
       {code && <span className="shrink-0 font-mono text-xs font-normal text-ink-2">{code}</span>}
     </span>
   );

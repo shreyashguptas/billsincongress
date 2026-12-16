@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, Search, X } from 'lucide-react';
+import { Loader2, Menu, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { analytics } from '@/lib/analytics';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { routes } from '@/lib/constants/routes';
 import { MAX_SEARCH_TEXT_LENGTH } from '@/lib/bill-query';
+import { headerSearchHref, headerSearchMove } from '@/lib/header-search';
 import { UserMenu } from '@/components/auth/user-menu';
 import { Logo } from '@/components/brand/logo';
 import { LengthLimitNote, useLengthLimit } from '@/components/brand/length-limit';
@@ -25,7 +26,7 @@ import { askInHeaderOnly } from '@/lib/ask-panel-state';
  * and lib/ask-css-contract.test.ts reads the classes back off this file.
  *
  * Its md / lg / xl are the header's own width, not the window's: `header-md:`,
- * `header-lg:` and `header-xl:` (tailwind.config.ts) are container queries on
+ * `header-lg:` and `header-xl:` (app/globals.css) are container queries on
  * this element. The docked ask panel takes up to 640px off the right, so on a
  * 1440px screen the header can be 1024px wide while `xl:` still sees 1440 —
  * which laid out the 288px search field and pushed "Sign up" under the panel.
@@ -47,7 +48,7 @@ export function Navigation() {
     // Solid paper, not translucent: a see-through header turned muddy grey over
     // the home page's dark stage, and its backdrop blur was repainted on every
     // scroll frame.
-    <header className="sticky top-0 z-40 w-full short:relative border-b border-line bg-paper [container-name:site-header] [container-type:inline-size]">
+    <header className="sticky top-0 z-40 w-full short:relative border-b border-line bg-paper @container/site-header">
       {/*
         Phones: menu, logo beside it, then search and account at the far edge —
         auto | minmax(0,1fr) | auto, so nothing can push the row past the screen.
@@ -134,7 +135,7 @@ export function Navigation() {
             signed-out /bills: Feedback, the search field, "Sign in" and "Sign up"),
             in rem so a larger browser font scales it with the labels.
             lib/ask-css-contract.test.ts holds the values. */}
-        <div className="col-start-3 flex items-center justify-end gap-1 header-sm:gap-2 header-md:min-w-[15.25rem] header-lg:min-w-[29rem] header-lg:gap-3 header-xl:min-w-[34rem]">
+        <div className="col-start-3 flex items-center justify-end gap-1 header-sm:gap-2 header-md:min-w-61 header-lg:min-w-116 header-lg:gap-3 header-xl:min-w-136">
           <HeaderFeedback className="hidden header-lg:inline-flex" />
           {/* Phones, tablets and short windows, and a bill page at every width;
               the corner pill everywhere else. */}
@@ -302,6 +303,9 @@ function SectionTabs({ isActive }: { isActive: (href: string) => boolean }) {
 function HeaderSearch({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const [query, setQuery] = React.useState('');
+  // True from Enter until the results page is on screen. Without it nothing
+  // changed for the 1–4 s the server took, and readers searched again.
+  const [pending, startTransition] = React.useTransition();
   const noteId = React.useId();
   const { limit, nudging, onNudgeEnd } = useLengthLimit(MAX_SEARCH_TEXT_LENGTH, 'header_search');
 
@@ -309,7 +313,17 @@ function HeaderSearch({ compact = false }: { compact?: boolean }) {
     e.preventDefault();
     const q = query.trim();
     analytics.headerSearchSubmitted(q.length);
-    router.push(q ? `/bills?title=${encodeURIComponent(q)}` : '/bills');
+    const href = headerSearchHref(q);
+    // On /bills the list follows the address bar and loads the results itself,
+    // so writing the URL is enough (lib/header-search.ts says why a router
+    // navigation there left the old list up).
+    const move = headerSearchMove(window.location, href);
+    if (move === 'in-place') {
+      window.history.pushState(null, '', href);
+      // A navigation scrolled to the top; keep that, so a search typed from the
+      // sticky header far down the list shows its loading rows and results.
+      window.scrollTo(0, 0);
+    } else if (move === 'navigate') startTransition(() => router.push(href));
     setQuery('');
   }
 
@@ -330,14 +344,24 @@ function HeaderSearch({ compact = false }: { compact?: boolean }) {
         <label htmlFor="header-search" className="sr-only">
           Search bills
         </label>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+        {pending ? (
+          <Loader2
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-2 motion-reduce:animate-[spin_1.5s_linear_infinite]"
+            aria-hidden="true"
+          />
+        ) : (
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+        )}
+        <span role="status" className="sr-only">
+          {pending ? 'Searching bills…' : ''}
+        </span>
         <Input
           id="header-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(limit(e, query))}
           aria-describedby={noteId}
-          placeholder="Search bills, or S. 2878"
+          placeholder={pending ? 'Searching…' : 'Search bills, or S. 2878'}
           className="w-52 pl-9 text-sm header-xl:w-72"
         />
         {/* Floats under the box: the header has no room below it. */}

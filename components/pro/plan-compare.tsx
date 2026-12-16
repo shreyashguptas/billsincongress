@@ -10,6 +10,7 @@ import { api } from '@/convex/_generated/api';
 import { AUTHED_CHAT_DAILY_LIMIT, MAX_ALERTS_PER_USER, PRO_CHAT_DAILY_LIMIT } from '@/convex/plan';
 import { analytics } from '@/lib/analytics';
 import { billingErrorCode, PRO_PRICE_USD, yearlySavingsMonths, type ProInterval } from '@/lib/pro';
+import { safeSessionStorage } from '@/lib/safe-storage';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -35,15 +36,15 @@ const FAILURE_COPY: Record<string, string> = {
  * time it was set, so a checkout abandoned in this tab does not match a
  * `?checkout=` link opened hours later.
  */
-export const CHECKOUT_BILL_KEY = 'bic-checkout-bill';
+const CHECKOUT_BILL_KEY = 'bic-checkout-bill';
 const CHECKOUT_BILL_MAX_AGE_MS = 60 * 60 * 1000;
 
 /** Reads and clears the marker; true only if it named `billId` within the last hour. */
 export function takeCheckoutBill(billId: string): boolean {
+  const raw = safeSessionStorage.getItem(CHECKOUT_BILL_KEY);
+  safeSessionStorage.removeItem(CHECKOUT_BILL_KEY);
+  if (!raw) return false;
   try {
-    const raw = window.sessionStorage.getItem(CHECKOUT_BILL_KEY);
-    window.sessionStorage.removeItem(CHECKOUT_BILL_KEY);
-    if (!raw) return false;
     const started = JSON.parse(raw) as { billId?: unknown; at?: unknown };
     return (
       started.billId === billId &&
@@ -78,21 +79,12 @@ export function useProCheckout(surface: 'pro_page' | 'alert_prompt', returnTo: s
     setBusy(interval);
     analytics.proCheckoutStarted({ interval, surface });
     try {
-      if (billId) {
-        try {
-          window.sessionStorage.setItem(CHECKOUT_BILL_KEY, JSON.stringify({ billId, at: Date.now() }));
-        } catch {
-          // No storage: the reader still pays, and lands on the bill without the auto-follow.
-        }
-      }
+      // No storage: the reader still pays, and lands on the bill without the auto-follow.
+      if (billId) safeSessionStorage.setItem(CHECKOUT_BILL_KEY, JSON.stringify({ billId, at: Date.now() }));
       const { url } = await startCheckout(billId ? { interval, billId } : { interval });
       window.location.href = url;
     } catch (err) {
-      try {
-        window.sessionStorage.removeItem(CHECKOUT_BILL_KEY);
-      } catch {
-        // Nothing stored to clear.
-      }
+      safeSessionStorage.removeItem(CHECKOUT_BILL_KEY);
       const code = err instanceof ConvexError ? billingErrorCode(err.data) : 'UNKNOWN';
       analytics.proCheckoutFailed({ interval, reason: code });
       setError(FAILURE_COPY[code] ?? 'Could not open checkout. Please try again.');
@@ -134,7 +126,7 @@ function Rows({ rows }: { rows: Row[] }) {
         // icon sits in a box one line of the label tall (brand.md, "Icons
         // beside text"): centred on the first line, never nudged.
         <li key={row.label} className="flex min-h-11 items-start gap-2.5 border-b border-line py-2.5">
-          <span aria-hidden="true" className="flex h-[1lh] shrink-0 items-center">
+          <span aria-hidden="true" className="flex h-lh shrink-0 items-center">
             {row.included ? (
               <Check
                 strokeWidth={2.25}

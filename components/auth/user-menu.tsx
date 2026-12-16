@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "convex/react";
+import { useOptionalQuery } from "@/lib/use-optional-query";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
 import { Bell, LogOut, User as UserIcon } from "lucide-react";
@@ -53,7 +53,7 @@ function UserMenuInner() {
   const router = useRouter();
   const isAuthenticated = auth?.isAuthenticated ?? false;
   const isLoading = auth?.isLoading ?? true;
-  const user = useQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
+  const user = useOptionalQuery(api.users.currentUser, isAuthenticated ? {} : "skip");
 
   // Kept after sign-out: it is what lets the signed-out slot say "Sign in"
   // rather than "Sign up" to someone who has an account (lib/auth-cta.ts).
@@ -166,7 +166,7 @@ function SignedOutActions() {
   return (
     // The header's own sm (a container query in em), not the window's: at a
     // 20px browser font a 640px window is a 512px-at-16px header, and "Sign in"
-    // there ran the logo under Ask (tailwind.config.ts, header-sm).
+    // there ran the logo under Ask (app/globals.css, header-sm).
     <div className="flex items-center gap-1 header-sm:gap-2">
       {ctas.map((cta) => {
         const primary = cta === "sign_up";

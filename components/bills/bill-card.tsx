@@ -90,10 +90,7 @@ export function CompactBillCard({
  * an adopted resolution fills a three- or four-step track, not 3 of 7.
  */
 export default function BillCard({ bill, hideTopic = false, date }: BillCardProps) {
-  const stage =
-    typeof bill.progress_stage === 'string'
-      ? parseInt(bill.progress_stage, 10)
-      : bill.progress_stage;
+  const stage = bill.progress_stage;
 
   const track = () =>
     analytics.billCardClicked({
@@ -146,7 +143,7 @@ export default function BillCard({ bill, hideTopic = false, date }: BillCardProp
 
       {/* Title and sponsor */}
       <div className="min-w-0">
-        <h3 className="line-clamp-3 max-w-[64ch] text-title text-ink [text-wrap:pretty] decoration-line-strong decoration-1 underline-offset-4 group-hover:underline">
+        <h3 className="line-clamp-3 max-w-[64ch] text-title text-ink text-pretty decoration-line-strong decoration-1 underline-offset-4 group-hover:underline">
           {bill.title}
         </h3>
         {(sponsorName || policyArea) && (

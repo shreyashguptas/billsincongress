@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { Bill } from '@/lib/types/bill';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import {
   getStageStep,
   isStageOnPath,
@@ -22,7 +22,7 @@ import {
   formatCongressYears,
 } from '@/lib/congress';
 import { billAnswerParagraph, billLead, billNoSummaryLine, billNoun, billSummaryText } from '@/lib/seo';
-import { AskAboutBill, AskSummaryChip } from './ask-about-bill';
+import { AskAboutBill, AskBillTop, AskSummaryChip } from './ask-about-bill';
 import SaveBillButton from './save-bill-button';
 import BillAlertButton from './bill-alert-button';
 import ShareBillButton from './share-bill-button';
@@ -59,6 +59,9 @@ import { SourceLine } from '@/components/brand/section';
 import { StageSteps, StageTrack, stageFill } from '@/components/brand/status';
 import { billPageWords, measureTermId, stageTermId, statusCardLine, termHref } from '@/lib/glossary';
 import { STATE_NAMES } from '@/lib/constants/filters';
+import { lastBillsListHref } from '@/lib/bills/last-list';
+import { billHubs } from '@/lib/hubs';
+import { BillWhatNext, useWhatNextArm } from './bill-what-next';
 
 const PARTY_NAMES: Record<string, string> = {
   R: 'Republican',
@@ -98,6 +101,9 @@ interface BillDetailsProps {
   today: string;
 }
 
+/** Session storage sends no events; the href is read once per render. */
+const noSubscribe = () => () => {};
+
 export default function BillDetails({ bill, extras = null, today }: BillDetailsProps) {
   // Derived, not state: stripping the CRS markup used to happen in an effect via
   // document.createElement, which meant the server-rendered HTML shipped the raw
@@ -115,10 +121,20 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
   // resolution", so headings beside it cannot go on saying "this bill".
   const noun = billNoun(bill.bill_type);
 
-  const progressStage =
-    typeof bill.progress_stage === 'string'
-      ? parseInt(bill.progress_stage, 10)
-      : bill.progress_stage;
+  // The server, and the first render, link plain /bills; the browser then
+  // swaps in the list this tab last had (lib/bills/last-list.ts).
+  const allBillsHref = useSyncExternalStore(noSubscribe, lastBillsListHref, () => '/bills');
+
+  // Experiment arm (flag bill-page-what-next): the test arm adds "What next"
+  // after the summary and links the sponsor and topic in the header.
+  const whatNext = useWhatNextArm() === 'test';
+  const sponsorPageHref = extras?.sponsorAccounts ? `/members/${extras.sponsorAccounts.bioguideId}` : null;
+  const policyAreaName = bill.bill_subjects?.policy_area_name || null;
+  const topicHref = policyAreaName
+    ? (billHubs({ billType: bill.bill_type, stage: 0, policyArea: policyAreaName }).find((h) => h.kind === 'topic')?.path ?? null)
+    : null;
+
+  const progressStage = bill.progress_stage;
 
   // Top of the bill-engagement funnel: one event per bill detail view, with
   // richer properties than the automatic $pageview.
@@ -310,7 +326,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
             only way to get this page's link. */}
         <div className="flex items-center justify-between gap-4">
           <Link
-            href="/bills"
+            href={allBillsHref}
             className="touch-hit focus-ring inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-ink-2 transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -319,7 +335,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
           <ShareBillButton
             billId={String(bill.id)}
             shareTitle={`${billLabel}: ${bill.title}`}
-            className="min-w-[9rem]"
+            className="min-w-36"
             analyticsProps={actionAnalytics}
           />
         </div>
@@ -339,7 +355,21 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
               <span className="font-mono text-sm font-medium text-ink tabular">{billLabel}</span>
               <span className="text-sm text-ink-2 tabular">{formatCongressProse(bill.congress)}</span>
               {bill.bill_subjects?.policy_area_name && (
-                <Badge variant="secondary">{bill.bill_subjects.policy_area_name}</Badge>
+                whatNext && topicHref ? (
+                  <Link
+                    href={topicHref}
+                    onClick={() =>
+                      analytics.billWhatNextClicked({ from_bill_id: String(bill.id), target: 'header_topic', to_path: topicHref })
+                    }
+                    className="touch-hit focus-ring rounded-sm"
+                  >
+                    <Badge variant="secondary" className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+                      {bill.bill_subjects.policy_area_name}
+                    </Badge>
+                  </Link>
+                ) : (
+                  <Badge variant="secondary">{bill.bill_subjects.policy_area_name}</Badge>
+                )
               )}
             </div>
 
@@ -348,7 +378,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
                 'mt-4 text-ink',
                 longTitle
                   ? 'max-w-[28ch] text-[1.75rem] leading-[1.15] sm:text-display-md lg:text-[2.5rem] lg:leading-[1.15]'
-                  : 'max-w-[22ch] text-[2.125rem] leading-[1.1] sm:text-display-xl',
+                  : 'max-w-[22ch] text-[2.125rem] leading-[1.1] sm:text-display-xl sm:leading-[1.05]',
               )}
             >
               {bill.title}
@@ -370,12 +400,34 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
                       line before it is cut short. */}
                   <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="whitespace-nowrap">Sponsored by</span>
-                    <PartyTag
-                      name={sponsorName}
-                      party={bill.sponsor_party}
-                      state={bill.sponsor_state}
-                      className="max-w-full"
-                    />
+                    {whatNext && sponsorPageHref ? (
+                      <Link
+                        href={sponsorPageHref}
+                        onClick={() =>
+                          analytics.billWhatNextClicked({
+                            from_bill_id: String(bill.id),
+                            target: 'header_sponsor',
+                            to_path: sponsorPageHref,
+                          })
+                        }
+                        className="group touch-hit focus-ring max-w-full rounded-sm"
+                      >
+                        <PartyTag
+                          name={sponsorName}
+                          party={bill.sponsor_party}
+                          state={bill.sponsor_state}
+                          className="max-w-full"
+                          nameClassName="underline decoration-line-strong underline-offset-4 group-hover:decoration-ink"
+                        />
+                      </Link>
+                    ) : (
+                      <PartyTag
+                        name={sponsorName}
+                        party={bill.sponsor_party}
+                        state={bill.sponsor_state}
+                        className="max-w-full"
+                      />
+                    )}
                   </span>
                 </>
               )}
@@ -407,7 +459,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
             ) : (
               <div className="mt-8 border-t border-line pt-6 sm:mt-10 sm:pt-8">
                 <h2 className="label-eyebrow">In short</h2>
-                <p className="mt-3 max-w-measure font-serif text-[1.375rem] leading-[2rem] text-ink sm:text-[1.625rem] sm:leading-[2.375rem]">
+                <p className="mt-3 max-w-measure font-serif text-[1.375rem] leading-8 text-ink sm:text-[1.625rem] sm:leading-9.5">
                   {lead.text}
                 </p>
                 {/* A source line, so its words stay plain: a dotted word beside
@@ -425,6 +477,10 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
                 </p>
               </div>
             )}
+
+            {/* Experiment arm (flag bill-page-ask-top): the starters, here
+                rather than only at the foot. Nothing in the control arm. */}
+            <AskBillTop noun={noun} />
           </div>
 
           {/* Where it stands — the page's one bold element (brand.md,
@@ -444,7 +500,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
                     the first line when the stage wraps (brand.md, "Icons
                     beside text"). */}
                 <div className="flex items-start gap-3 py-[max(0px,calc((2.25rem-1lh)/2))] text-display-sm">
-                  <span className="flex h-[1lh] shrink-0 items-center" aria-hidden="true">
+                  <span className="flex h-lh shrink-0 items-center" aria-hidden="true">
                     <span
                       className={cn(
                         'flex h-9 w-9 items-center justify-center rounded-full text-on-ink',
@@ -614,6 +670,24 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
           />
         </div>
       </section>
+
+      {/* Experiment arm (flag bill-page-what-next): where to go next, right
+          after the summary. Nothing in the control arm. */}
+      {whatNext && (
+        <BillWhatNext
+          billId={String(bill.id)}
+          sponsorName={sponsorName}
+          sponsorAllHref={
+            sponsorName
+              ? `/bills?sponsor=${encodeURIComponent(sponsorName).replace(/%20/g, '+')}&congress=${bill.congress}`
+              : null
+          }
+          sponsorBills={extras?.sponsorBills ?? []}
+          policyArea={policyAreaName}
+          topicHref={topicHref}
+          topicBills={extras?.related ?? []}
+        />
+      )}
 
       {/* How it got here: the journey to scale, stage by stage. */}
       {hasJourneySection && (

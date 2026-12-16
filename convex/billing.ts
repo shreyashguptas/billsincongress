@@ -26,7 +26,6 @@ import {
   action,
   httpAction,
   internalMutation,
-  internalQuery,
   query,
   type ActionCtx,
 } from "./_generated/server";
@@ -89,11 +88,6 @@ export const status = query({
       limits: { questionsPerDay: PRO_CHAT_DAILY_LIMIT, alertBills: MAX_ALERTS_PER_USER },
     };
   },
-});
-
-export const _userForBilling = internalQuery({
-  args: { userId: v.id("users") },
-  handler: async (ctx, { userId }) => ctx.db.get(userId),
 });
 
 export const _setCustomerId = internalMutation({
@@ -255,7 +249,7 @@ export const startCheckout = action({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("UNAUTHENTICATED");
     await rateLimiter.limit(ctx, "billingActionPerUser", { key: userId, throws: true });
-    const user: Doc<"users"> | null = await ctx.runQuery(internal.billing._userForBilling, {
+    const user: Doc<"users"> | null = await ctx.runQuery(internal.users._getUserById, {
       userId,
     });
     if (!user) throw new ConvexError("USER_MISSING");
@@ -297,7 +291,7 @@ export const openBillingPortal = action({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("UNAUTHENTICATED");
     await rateLimiter.limit(ctx, "billingActionPerUser", { key: userId, throws: true });
-    const user: Doc<"users"> | null = await ctx.runQuery(internal.billing._userForBilling, {
+    const user: Doc<"users"> | null = await ctx.runQuery(internal.users._getUserById, {
       userId,
     });
     if (!user?.stripeCustomerId) throw new ConvexError("NO_BILLING_ACCOUNT");

@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { ImageResponse } from 'next/og';
+import { formatCongressOrdinal } from '@/lib/congress';
 import { POLICY_AREAS } from '@/lib/constants/filters';
 import { hubByPath } from '@/lib/hubs';
 import { hubShareImagePath, SHARE_CARD_SIZE, SHARE_CARD_VERSION } from '@/lib/seo';
@@ -18,7 +19,6 @@ import { billsService } from '@/lib/services/bills-service';
 import { shareCardFonts, TOPIC_COLOURS } from './card-parts';
 import {
   HubShareCard,
-  ordinal,
   rowLabel,
   statusHeadline,
   statusShareLine,
@@ -49,7 +49,7 @@ async function main() {
   // Wording
 
   await it('writes ordinals the way people say them', () => {
-    assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 33].map(ordinal), [
+    assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 33].map(formatCongressOrdinal), [
       '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '33rd',
     ]);
   });

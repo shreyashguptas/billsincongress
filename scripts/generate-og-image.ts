@@ -27,7 +27,4 @@ async function generateOgImage() {
   console.log(`Generated ${outputFile}`);
 }
 
-generateOgImage().catch((error) => {
-  console.error('OG image generation failed:', error);
-  process.exit(1);
-});
+generateOgImage();

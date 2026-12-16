@@ -1,11 +1,8 @@
 import Link from 'next/link';
-import { sharedViewport } from '../shared-metadata';
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { ArrowRight } from 'lucide-react';
 import { SectionHeader } from '@/components/brand/section';
 import { Button } from '@/components/ui/button';
-
-export const viewport: Viewport = sharedViewport;
 
 export const metadata: Metadata = {
   title: 'About',
@@ -24,7 +21,7 @@ export default function AboutPage() {
         <h1 className="mt-3 text-display-lg text-ink sm:text-display-xl">
           A clear, independent view of the U.S. Congress.
         </h1>
-        <p className="mt-5 max-w-[60ch] text-[1.0625rem] leading-relaxed text-ink-2 sm:text-lg">
+        <p className="mt-5 max-w-[60ch] text-[1.0625rem] leading-relaxed text-ink-2 sm:text-lg sm:leading-7">
           Bills in Congress is a public-interest project that reorganises the
           government&apos;s own data into a calmer, more readable record of the
           laws being made on your behalf.
@@ -126,7 +123,7 @@ const steps = [
   },
   {
     title: 'Members’ accounts, checked against their own sites',
-    body: 'No government source lists members’ social media. The volunteer congress-legislators project suggests each account (we correct the few it gets wrong, from members’ own sites), and once a day our checker (BillsInCongress/1.0) reads each member’s .house.gov or .senate.gov home page. An account is shown only when the latest successful check of that page found it there, and for at most 30 days after it. When a site has never let the checker in, that member shows only their website.',
+    body: 'No government source lists members’ social media. The volunteer congress-legislators project suggests each account (we correct the few it gets wrong, from members’ own sites, and send the fixes back to the project), and once a day our checker (BillsInCongress/1.0) reads each member’s .house.gov or .senate.gov home page. An account is shown only when the latest successful check of that page found it there, and for at most 30 days after it. When a site has never let the checker in, that member shows only their website.',
   },
   {
     title: 'Continuous synchronisation',

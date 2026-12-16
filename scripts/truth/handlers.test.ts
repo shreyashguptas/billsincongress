@@ -889,31 +889,38 @@ async function main() {
     }
 
     // Recount the 119th as the nightly rollup does, then ask again.
-    const saved = [...rows];
+    // A separate copy of the database, never the shared table edited in place:
+    // the fake keeps each table's rows sorted per index, so an in-place edit is
+    // never seen by the handler.
     const rebuilt = buildSponsorRows(
       (bills as any[]).filter((b) => b.congress === 119),
     ).map((r, i) => ({ ...r, congress: 119, _id: `rebuilt-${i}`, _creationTime: i }));
-    rows.splice(0, rows.length, ...saved.filter((s: any) => s.congress !== 119), ...rebuilt);
-    try {
-      const house = await fetchViaHandlers(ctx, "sponsors", { congress: 119, chamber: "house" }, 5);
-      assert.ok(house.ok, `fetch failed: ${house.error}`);
-      assert.equal(house.report.complete, true);
-      assert.equal(house.report.order, "most_bills_first");
-      assert.ok(house.rows.every((r: any) => r.chamber === "house"), "every row is a representative");
-      assert.equal(house.rows[0].billCount, most(false), "the top representative's real count");
-      assert.notEqual(house.rows[0].sponsorName, "Rick Scott");
+    const recounted = {
+      db: new FakeDb(
+        {
+          ...(ctx.db as any).tables,
+          congressSponsors: [...rows.filter((s: any) => s.congress !== 119), ...rebuilt],
+        },
+        parseSchema(readFileSync("convex/schema.ts", "utf8")),
+      ),
+    };
 
-      const senate = await fetchViaHandlers(ctx, "sponsors", { congress: 119, chamber: "senate" }, 5);
-      assert.ok(senate.ok, `fetch failed: ${senate.error}`);
-      assert.ok(senate.rows.every((r: any) => r.chamber === "senate"), "every row is a senator");
-      assert.equal(senate.rows[0].billCount, most(true), "the top senator's real count");
+    const house = await fetchViaHandlers(recounted as any, "sponsors", { congress: 119, chamber: "house" }, 5);
+    assert.ok(house.ok, `fetch failed: ${house.error}`);
+    assert.equal(house.report.complete, true);
+    assert.equal(house.report.order, "most_bills_first");
+    assert.ok(house.rows.every((r: any) => r.chamber === "house"), "every row is a representative");
+    assert.equal(house.rows[0].billCount, most(false), "the top representative's real count");
+    assert.notEqual(house.rows[0].sponsorName, "Rick Scott");
 
-      // The two chambers together are every member, so neither filter drops one.
-      const all = await fetchViaHandlers(ctx, "sponsors", { congress: 119 }, 0);
-      assert.equal(house.report.total + senate.report.total, all.report.total);
-    } finally {
-      rows.splice(0, rows.length, ...saved);
-    }
+    const senate = await fetchViaHandlers(recounted as any, "sponsors", { congress: 119, chamber: "senate" }, 5);
+    assert.ok(senate.ok, `fetch failed: ${senate.error}`);
+    assert.ok(senate.rows.every((r: any) => r.chamber === "senate"), "every row is a senator");
+    assert.equal(senate.rows[0].billCount, most(true), "the top senator's real count");
+
+    // The two chambers together are every member, so neither filter drops one.
+    const all = await fetchViaHandlers(recounted as any, "sponsors", { congress: 119 }, 0);
+    assert.equal(house.report.total + senate.report.total, all.report.total);
   });
 
   await it("'the fewest bills in California' is answerable, and it is the real minimum", async () => {
@@ -2228,4 +2235,3 @@ main().then(() => {
   }
   console.log(`handlers.test.ts — ${passed} passed`);
 });
-export {};

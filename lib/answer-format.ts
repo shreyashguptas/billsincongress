@@ -9,6 +9,8 @@
  * were both untestable while they lived inside a React component.
  */
 
+import { topicSlug } from './hubs';
+
 export interface Source {
   handle: string;
   kind: 'db' | 'web';
@@ -16,14 +18,6 @@ export interface Source {
   id: string;
   label: string;
   href: string | null;
-}
-
-/** Matches `topicSlug` in lib/hubs.ts — topic links must resolve to real hubs. */
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 export function toSource(handle: string): Source {
@@ -64,7 +58,7 @@ export function toSource(handle: string): Source {
         dataset,
         id: name,
         label: name,
-        href: `/bills/topic/${slugify(name)}`,
+        href: `/bills/topic/${topicSlug(name)}`,
       };
     }
 
@@ -93,14 +87,30 @@ export function toSource(handle: string): Source {
   }
 }
 
+/** Ids of the bill page's sections that a citation of that bill can point at. */
+export const BILL_SECTION = { timeline: 'bill-journey', summary: 'bill-summary' } as const;
+
+/**
+ * Where a source links when the reader is on the page of the bill
+ * `currentBillId`. A citation of that bill's timeline or summary points at
+ * the section, not at the page: a link to the page the reader is already on
+ * goes nowhere, so readers who clicked it to check the answer got no response.
+ * Every other source keeps its own href.
+ */
+export function sourceHref(source: Source, currentBillId?: string): string | null {
+  if (!source.href || source.id !== currentBillId) return source.href;
+  if (source.dataset === 'bill_actions') return `${source.href}#${BILL_SECTION.timeline}`;
+  if (source.dataset === 'bill_summaries') return `${source.href}#${BILL_SECTION.summary}`;
+  return source.href;
+}
+
 export function toSources(handles: string[]): Source[] {
   return handles.map(toSource);
 }
 
 /**
  * A web result the model was shown. Shape mirrors what `searchWeb` in
- * convex/answer.ts mints; `components/answers/source-list.tsx` re-exports this
- * so its existing importers keep their import path.
+ * convex/answer.ts mints.
  */
 export interface WebSource {
   handle: string;

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation } from 'convex/react';
+import { useOptionalQuery } from '@/lib/use-optional-query';
 import { ConvexError } from 'convex/values';
 import { Bell, BellRing } from 'lucide-react';
 
@@ -92,7 +93,7 @@ function BillAlertButtonInner({ billId, analyticsProps, className }: BillAlertBu
     buttonRef.current?.focus();
   }, [upsellOpen]);
 
-  const status = useQuery(api.alerts.statusForBill, { billId });
+  const status = useOptionalQuery(api.alerts.statusForBill, { billId });
 
   // Back from Stripe or from signing in. Read once, then dropped from the
   // address so a reload cannot replay it.
@@ -127,8 +128,8 @@ function BillAlertButtonInner({ billId, analyticsProps, className }: BillAlertBu
     if (!status.pro) showUpsell();
   }, [returned, status]);
 
-  const billing = useQuery(api.billing.status, returned === 'success' ? {} : 'skip');
-  const me = useQuery(api.users.currentUser, returned === 'success' ? {} : 'skip');
+  const billing = useOptionalQuery(api.billing.status, returned === 'success' ? {} : 'skip');
+  const me = useOptionalQuery(api.users.currentUser, returned === 'success' ? {} : 'skip');
   const [waitedLong, setWaitedLong] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const activated = useRef(false);

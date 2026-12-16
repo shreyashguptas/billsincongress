@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { formatCongressOrdinal } from '@/lib/congress';
+import { lowerFirst } from '@/lib/seo';
 import { formatCount } from '@/lib/utils';
 import { stageLabel } from '@/lib/utils/bill-stages';
 import {
@@ -43,17 +44,8 @@ export type HubCardData =
       ranking: { name: string; count: number }[] | null;
     };
 
-/** "1st", "2nd", "3rd", "11th", "22nd". */
-export function ordinal(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
-}
-
 /** Satori lays a fragment's children out in a row; each card body is a real column. */
 const COLUMN = { display: 'flex', flexDirection: 'column' } as const;
-
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
  * The words beside a status page's figure: the stage, as the hub means it.
@@ -140,14 +132,14 @@ export function topicRows(
  */
 export function rowLabel(row: TopicRow): string {
   if (row.rank <= 6 || row.count === 0) return row.name;
-  return `${row.tied ? 'Tied ' : ''}${ordinal(row.rank)} · ${row.name}`;
+  return `${row.tied ? 'Tied ' : ''}${formatCongressOrdinal(row.rank)} · ${row.name}`;
 }
 
 /** "The most of any topic", "The 5th most of any topic", "Tied for the 4th most of any topic". */
 export function topicRankLine(rank: number, count: number, tied = false): string | null {
   if (count === 0) return 'None yet this Congress';
   if (rank <= 0) return null;
-  const place = rank === 1 ? 'the most' : `the ${ordinal(rank)} most`;
+  const place = rank === 1 ? 'the most' : `the ${formatCongressOrdinal(rank)} most`;
   return tied ? `Tied for ${place} of any topic` : `${place.charAt(0).toUpperCase()}${place.slice(1)} of any topic`;
 }
 

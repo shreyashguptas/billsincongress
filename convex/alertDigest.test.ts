@@ -204,17 +204,17 @@ it("escapes bill titles and action text in the HTML", () => {
     links,
     new Date("2026-09-24T11:00:00Z"),
   );
-  assert.ok(!email.html.includes("<script>"));
-  assert.ok(email.html.includes("&lt;script&gt;"));
-  assert.ok(email.html.includes("A &lt;b&gt;bold&lt;/b&gt; move"));
+  assert.ok(!email.bodyHtml.includes("<script>"));
+  assert.ok(email.bodyHtml.includes("&lt;script&gt;"));
+  assert.ok(email.bodyHtml.includes("A &lt;b&gt;bold&lt;/b&gt; move"));
   // The plain-text part is not HTML and must not be escaped.
   assert.ok(email.text.includes(`To amend <script>alert("x")</script> & more`));
 });
 
 it("links to the bill page and carries both unsubscribe routes", () => {
   const email = renderDigestEmail([change()], links, new Date("2026-09-24T11:00:00Z"));
-  assert.ok(email.html.includes("https://billsincongress.com/bills/1234hr119"));
-  assert.ok(email.html.includes(links.unsubscribeUrl));
+  assert.ok(email.bodyHtml.includes("https://billsincongress.com/bills/1234hr119"));
+  assert.ok(email.bodyHtml.includes(links.unsubscribeUrl));
   assert.ok(email.text.includes(links.unsubscribeUrl));
   assert.ok(email.text.includes(links.manageUrl));
 });
@@ -223,14 +223,13 @@ it("reads the same with remote content blocked (Apple Mail Privacy Protection)",
   const email = renderDigestEmail([change()], links, new Date("2026-09-24T11:00:00Z"));
   // Nothing a blocker could strip: no images, web fonts, or remote CSS.
   for (const remote of ["<img", "<link", "@import", "@font-face", "url(", "background-image"]) {
-    assert.ok(!email.html.toLowerCase().includes(remote), remote);
+    assert.ok(!email.bodyHtml.toLowerCase().includes(remote), remote);
   }
 });
 
 it("sends PostHog the email without a second document shell", () => {
   const email = renderDigestEmail([change()], links, new Date("2026-09-24T11:00:00Z"));
   assert.ok(!/<(!doctype|html|head|body)\b/i.test(email.bodyHtml));
-  assert.ok(email.html.includes(email.bodyHtml));
   assert.ok(email.bodyHtml.includes("https://billsincongress.com/bills/1234hr119"));
   assert.ok(email.bodyHtml.includes(links.unsubscribeUrl));
 });

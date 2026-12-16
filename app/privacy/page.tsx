@@ -1,9 +1,6 @@
 import Link from 'next/link';
-import { sharedViewport } from '../shared-metadata';
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { LegalPage, Section, ExternalLink } from '@/components/legal/section';
-
-export const viewport: Viewport = sharedViewport;
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -12,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-const LAST_UPDATED = 'November 4, 2026';
+const LAST_UPDATED = 'December 11, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -63,7 +60,8 @@ export default function PrivacyPage() {
             congress-legislators
           </ExternalLink>{' '}
           project, also in the public domain, plus a few corrections we
-          checked against members&rsquo; own sites, and shown only when the
+          checked against members&rsquo; own sites and send back to that
+          project, and shown only when the
           member&rsquo;s own .house.gov or .senate.gov website links them.
           In this policy, &ldquo;we&rdquo;
           and &ldquo;us&rdquo; refer to the project and OffGrid LLC.
@@ -84,6 +82,9 @@ export default function PrivacyPage() {
           find confusing design and bugs. Replay hides what you type into
           form fields, and if you have an account it hides your name, email
           address and profile photo wherever the site shows them.
+          When we test two versions of a page against each other, PostHog
+          also picks which one you see, using the same anonymous ID it
+          gives your browser, and records which version that was.
         </p>
         <p>
           Some of what you type is included in that analytics data. When
@@ -112,8 +113,9 @@ export default function PrivacyPage() {
         <p>
           On bill pages and member pages we record a few clicks by name:
           opening a member&rsquo;s page from a bill, opening one of a
-          member&rsquo;s official accounts or their website, and showing
-          all of a bill&rsquo;s cosponsors. Each records the bill or member
+          member&rsquo;s official accounts or their website, showing
+          all of a bill&rsquo;s cosponsors, and following one of the
+          suggested bills or lists on a bill page. Each records the bill or member
           involved, where on the page you clicked and, for an account,
           which one (X, Facebook, Instagram, YouTube or the member&rsquo;s
           website). They carry nothing else about you.
@@ -502,6 +504,12 @@ const cookies = [
     name: 'bic_visit_* (session storage)',
     purpose:
       'Counts the pages of this visit, so that question waits for your third page, and notes whether you opened the Feedback box. Never leaves your browser.',
+    lifespan: 'until you close the tab',
+  },
+  {
+    name: 'bic_bills_last_list (session storage)',
+    purpose:
+      'Holds the address of the bills list you last had, with its search and filters, so “All bills” on a bill page returns to it. Never leaves your browser.',
     lifespan: 'until you close the tab',
   },
   {

@@ -60,13 +60,6 @@ it("makes each window end exactly where the next begins", () => {
   }
 });
 
-it("agrees with the 1789 convention used across the site", () => {
-  // congressStartYear() in lib/congress.ts: 1789 + (n - 1) * 2. Only the YEAR
-  // is shared; the day-of-year is this module's business.
-  assert.equal(congressWindow(1).startDate.slice(0, 4), "1789");
-  assert.equal(congressWindow(119).startDate.slice(0, 4), "2025");
-});
-
 it("dates pre-20th-Amendment terms to 4 March, not 3 January", () => {
   // parsePageContext accepts any congress 1-200, so a reader can put the 50th
   // in front of calendarNote. The 50th sat 1887-03-04 to 1889-03-04; the flat

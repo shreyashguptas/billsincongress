@@ -15,8 +15,6 @@ export interface SurveyDefinition<Q extends string> {
   id: string;
   name: string;
   questions: Record<Q, SurveyQuestion>;
-  /** Question order as PostHog stores it; the index is the legacy response key. */
-  order: readonly Q[];
 }
 
 /** The header's Feedback button: Issue or Idea, the message, and an optional picture. */
@@ -29,7 +27,6 @@ export const FEEDBACK_SURVEY: SurveyDefinition<'kind' | 'message' | 'picture'> =
     // A link to the picture, stored in Convex (convex/feedback.ts). Empty when none was added.
     picture: { id: 'ef351a57-2159-48c5-8ada-8213f892f0ee', question: 'Picture' },
   },
-  order: ['kind', 'message', 'picture'],
 };
 
 /**
@@ -44,7 +41,6 @@ export const FOUND_IT_SURVEY: SurveyDefinition<'found' | 'missing'> = {
     found: { id: '8202b037-2c15-4d55-965b-be7f3c4c45e4', question: 'Did you find what you were looking for?' },
     missing: { id: '24f4801a-1c4f-436b-aed2-59da1ea5306c', question: 'What was missing?' },
   },
-  order: ['found', 'missing'],
 };
 
 export type FeedbackKind = 'Issue' | 'Idea';

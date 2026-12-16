@@ -17,7 +17,6 @@ export async function GET() {
         max: 0,
         blocked: true,
         resetAt: null,
-        requiresAuth: true,
       },
       { status: 503 },
     );

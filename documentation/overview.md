@@ -196,6 +196,7 @@ convex/                    Backend — 43 top-level modules + catalog/ + 24 test
   feedback.ts feedbackPicture.ts            Feedback pictures: the upload endpoint and the 180-day purge
   memberAccounts.ts memberAccountsParse.ts memberAccountsVerify.ts memberAccountOverrides.ts
                            Members' official accounts: suggest, correct, confirm on their own site
+  billCards.ts memberShownAccounts.ts       Slim copies a bill page reads, kept by triggers
   members.ts cosponsors.ts The member page's query; a bill's cosponsors (parse, order, fingerprint)
   crons.ts rateLimits.ts indexNow.ts aggregates.ts functions.ts http.ts hubOrder.ts
   billStage.ts billJourney.ts chamber.ts baseRates.ts searchQuery.ts syncStatus.ts
@@ -215,7 +216,8 @@ public/                    Icons, images, _headers, the IndexNow key file, sw.js
 | URL | What it is |
 | --- | --- |
 | `/` | Congress dashboard, one Congress at a time (`?congress=` switches) |
-| `/bills` | Filterable browser — 10 per page, max page 51, in the date order the Sort menu picks (see "/bills sort" below). Every URL filter is cut to what `bills.list` accepts first (see below). The numbered page links are server-rendered for the filters in the request URL, so a crawler can walk them; once the reader changes a filter in the browser, `BillsClient` replaces them with links built from its current filters and count (`billsPageHref` in `lib/bills/filter-url.ts`) |
+| `/bills` | Filterable browser — 10 per page, max page 51, in the date order the Sort menu picks (see "/bills sort" below). Every URL filter is cut to what `bills.list` accepts first (see below). The numbered page links are server-rendered for the filters in the request URL, so a crawler can walk them; once the reader changes a filter in the browser, `BillsClient` replaces them with links built from its current filters and count (`billsPageHref` in `lib/bills/filter-url.ts`). A page link is a router navigation, and `page.tsx` keys `BillsClient` on the applied filters and the page (`billsListKey` in `app/bills/filter-signature.ts`), so the list mounts fresh on the page the server rendered; without the key the URL moved to page 2 while page 1 stayed on screen. `BillsClient` follows the address bar, so the header search, used on this page, only writes the URL with the History API and the list loads the results itself; a router navigation there kept the old list up for the 1–4 s the server took to render the page (`lib/header-search.ts`). `BillsClient` also keeps the list's query string in sessionStorage (`bic_bills_last_list`, `lib/bills/last-list.ts`); a bill page's "All bills" link goes there, so a reader returns to the same filters. The list never reads it back itself, and the header's Bills tab stays plain `/bills` |
+| `/search?q=` | GET — never a page: a 308 to `/bills?title=…`, carrying the words under `q`, `query` or `title` (`lib/search-redirect.ts`). Readers try it from browser search shortcuts; it matches the `SearchAction` in the site's JSON-LD |
 | `/bills/<billId>` | One bill. `billId` is `{number}{type}{congress}`, e.g. `261hr119` |
 | `/members/<bioguideId>` | One member: seat, party, confirmed official accounts, ten newest sponsored bills and ten newest cosponsorships in the current Congress (`members.getPage`). Only members in `memberAccounts` have a page; one out of office is `noindex` and shows no accounts. Every in-office member's page is in `/sitemap-0.xml` (`members.listInOfficeForSitemap`; on the deploy that first fills `memberAccounts` the file is built before the sync runs and is cached for a day, so the members join it the next day); readers reach it from the sponsor's and cosponsors' names on bill pages. Cached at the edge for signed-out readers, like `/bills` (`lib/cacheable-routes.ts`) |
 | `/bills/house`, `/bills/senate` | 2 chamber hubs |
@@ -385,6 +387,16 @@ the new deploy no longer serves — through `lib/chunk-error.ts`, and do one gua
 a second reload inside a short window, so a genuinely broken deploy shows a retry control
 instead of looping. Both report the error through `analytics.captureException`, because a
 boundary catches the error before PostHog's window-level capture would see it.
+A part of the page the reader can do without never sends its failure to a boundary. Convex's
+`useQuery` throws when its query fails, so the Save and Alert buttons, the header's account
+menu, the sign-in sync and welcome dialog, and the home page's live chart read through
+`useOptionalQuery` (`lib/use-optional-query.ts`) instead: a failed query reads as `undefined`,
+the same as still loading, and is reported to error tracking once by each widget that reads it
+(one failed `users.currentUser` can send up to four, one per widget). On 11 Dec 2026, when Convex
+refused every request for 40 minutes, six readers who already had a bill open lost the whole
+page to the error screen because the Save button could not ask whether the bill was saved.
+Plain `useQuery` stays where the page has nothing to show without the answer (the account
+page, a resumed chat).
 A chunk fetched outside render — a `next/dynamic` feature preloaded in an effect or a click
 handler, a prefetch — never reaches a boundary: it rejects as an unhandled promise rejection
 and the feature silently does nothing (8 such failures in 30 days to Oct 2026, all Safari, on
@@ -458,7 +470,7 @@ answer prompt from PostHog, and two keep members' official accounts current (the
 | `daily-feedback-picture-purge` | 09:15 daily | `feedbackPictures` | Delete each feedback picture, file and row, 180 days after it arrived (`feedback.purgeOldPictures`), 100 per run, rescheduling itself while more remain. The privacy policy promises the 180 days |
 | `daily-member-accounts-sync` | 07:40 daily | `memberAccounts` | Copy the suggested social media accounts from congress-legislators, apply `memberAccountOverrides.ts`, write the rows that changed (`memberAccounts.sync`). See "Members' official accounts" |
 | `daily-member-sites-check` | 08:10 daily | `memberAccounts` | Fetch each member's own .gov home page and confirm only the accounts it links (`memberAccounts.checkSites`), about ten minutes; the sites that blocked it are retried at +20 minutes, twice at most |
-| `resume-background-jobs` | Hourly at :23 | `backgroundJobs` | Runs `afterDeploy:run`, which restarts a one-off job whose chain died (heartbeat two hours old) and starts the first members' accounts sync if that table is empty. Two indexed reads when there is nothing to do. See "After-deploy jobs" |
+| `resume-background-jobs` | Hourly at :23 | `backgroundJobs` | Runs `afterDeploy:run`, which restarts a one-off job whose chain died (heartbeat two hours old), starts the first members' accounts sync if that table is empty, fills the sponsor name lookup if a Congress lacks it, and starts the one-time fills of `billCards` and `memberShownAccounts` until each is done. A handful of indexed reads when there is nothing to do. See "After-deploy jobs" |
 | `refresh-answer-prompt` | Every 5 minutes | `answerPrompts` | Copy the `answer-system` prompt version labelled `production` in PostHog prompt management (`answerPrompts.refresh`). A no-op until `POSTHOG_PERSONAL_API_KEY` is set. See "Answer prompt" |
 
 ### Throttling
@@ -472,6 +484,29 @@ The remaining quota is remembered between calls, and a backfill checks it before
 so each run starts by forgetting it: a run scheduled after a pause would otherwise
 read the low number that caused the pause and pause again, forever
 (`convex/enrichmentBackfill.spec.ts`).
+
+### Sync runs and "Updated X ago"
+
+Each sync (`congressApi.syncCongress`) writes one `syncSnapshots` row, `running`, and starts
+one chain of `syncBillBatch` calls per bill type. Every batch adds its counts to the row's
+`totalProcessed` / `totalSuccess` / `totalFailed` (`mutations.recordSyncBatch`, or with the
+finish below), so the totals are summed over all eight types. Every path on which a batch
+returns calls `mutations.finishSyncType` when it ends its chain: the list ran out, the list was empty, or the list fetch
+failed (rate limit exhausted, an HTTP error, a body that is not JSON). A failed fetch records
+the type in `typesFailed` and a line in `errorDetails`. A circuit-breaker pause only adds a note,
+and a batch that runs out of time counts the bills it did; either way the chain resumes and has not ended. A batch that crashes before returning (an action
+timeout, a thrown mutation) never gets there, so that night's row stays `running` and "Updated"
+keeps showing the previous completed night, which is still true.
+
+The **last** type to end closes the row, with `completedAt`: `completed` if every type ran to
+the end of its list, `failed` if any did not. The "Updated *n* ago" on `/bills` and the hub
+pages (`components/bills/sync-status.tsx`) reads `bills.getSyncStatus`, the newest
+**completed** row, so it is the last time every bill type was checked. A failed night leaves
+the previous time in place rather than claim a check that did not happen. Until October 2026
+the row was closed per type, by the first type to finish a batch that had bills in it, with only
+that type's counts. A night on which every list came back empty (the Monday incremental, right
+after the Sunday full sync) was never closed, and readers were shown the day before. Rows from
+before the fix can still read `running`. Tests: `convex/syncSnapshot.spec.ts`.
 
 ### Progress stage — derived here, not supplied
 
@@ -604,10 +639,10 @@ page links that exact account.** Two daily jobs and one reviewed file implement 
 
 | Piece | File | What it does |
 | --- | --- | --- |
-| Suggest | `convex/memberAccounts.ts` (`sync`), `convex/memberAccountsParse.ts` | Downloads `legislators-current.json` and `legislators-social-media.json` from the [congress-legislators](https://github.com/unitedstates/congress-legislators) GitHub Pages mirror (CC0, volunteer-kept; its policy is official accounts only), joins them on the bioguide id, drops any value that is not that platform's handle, and writes one `memberAccounts` row per member, only where something changed |
-| Correct | `convex/memberAccountOverrides.ts` | Reviewed fixes, each citing the member's own page and the date a person checked it: members the file has nothing for, and accounts where the member's site links a different one (renamed, typo, or in Rep. Pou's case the House's own office accounts listed as hers). Send each upstream as a pull request and delete it here once merged |
+| Suggest | `convex/memberAccounts.ts` (`sync`), `convex/memberAccountsParse.ts` | Downloads `legislators-current.yaml` and `legislators-social-media.yaml` from the [congress-legislators](https://github.com/unitedstates/congress-legislators) project's `main` branch (CC0, volunteer-kept; its policy is official accounts only), not its GitHub Pages copy, whose rebuild stopped on 2026-09-24 (below), joins them on the bioguide id, drops any value that is not that platform's handle, and writes one `memberAccounts` row per member, only where something changed |
+| Correct | `convex/memberAccountOverrides.ts` | Reviewed fixes, each citing the member's own page, the date a person checked it and the file's value it replaced: members the file has nothing for, and accounts where the member's site links a different one (renamed, typo, or in Rep. Pou's case the House's own office accounts listed as hers). Each is offered back to the project ("Sending corrections upstream", below) and deleted here once the project's file carries it; the sync reports which those are |
 | Confirm | `convex/memberAccounts.ts` (`checkSites`), `convex/memberAccountsVerify.ts` | First lapses every confirmation not renewed by a successful check in 30 days, or of a member with no website (`lapseStale`). Then fetches each in-office member's home page, House before Senate, 40 per run with the next run scheduled after the writes (2 at a time, each fetcher waiting a second between sites, 20 s timeout, an honest `BillsInCongress/1.0` user agent), reads the links to accounts (never to posts, tweets or photos, and nothing inside an embedded tweet or post, which can quote anyone), and stamps `confirmedAt` plus `shown` (the account's address, for YouTube the exact form the page linked, and its label) on each account it links. A page that redirects off house.gov/senate.gov counts as failed. A blocked (401/403/429 or a firewall page) or failed fetch changes nothing. A page that links no account at all, for a member we hold accounts for, counts as failed rather than as the member's word (earlier confirmations stand until they lapse): on the first live run Rep. Stansbury's page came back without its links and hid both her accounts. Spaces just inside a link's quotes are ignored, as browsers ignore them (`href="https://twitter.com/RepJoshG "` hid every account of Reps. Gottheimer, Joyce and Lucas until 2 Nov 2026). The sites that blocked the check, and those empty pages, are asked again 20 minutes after the pass ends, at most twice: on the first live run (2 Nov 2026), at 8 at a time, house.gov turned the check away after about 400 sites, every House member from Takano to Zinke, though each answered normally one at a time |
-| Show | `officialAccounts` in `convex/memberAccounts.ts`, read by `bills.getPage` | One indexed read; returns only accounts confirmed by the member's latest successful site check (`confirmedAt === siteCheck.lastOkAt`), with the `shown` address, plus the website. Nothing for a member out of office or a bill without a sponsor id |
+| Show | `officialAccounts` in `convex/memberAccounts.ts`, read by `bills.getPage`, `bills.getCosponsors` and `members.getPage` | One indexed read of `memberShownAccounts`, the slim copy a trigger writes with each `memberAccounts` row (the full row only for a member it has not been written for yet); returns only accounts confirmed by the member's latest successful site check (`confirmedAt === siteCheck.lastOkAt`), with the `shown` address, plus the website. Nothing for a member out of office or a bill without a sponsor id |
 
 YouTube has four kinds of address (@handle, `/user/`, `/c/`, a bare custom name) in separate
 namespaces, and the file can carry a channel id and a name. `confirmOnPage` confirms the account
@@ -623,12 +658,65 @@ because leaving members are not counted. When a person has looked and the change
 pnpm exec convex run --prod memberAccounts:sync '{"force":true}'
 ```
 
-What the site check did not confirm, with what each site links instead, for a person to review
-into the overrides file:
+What the site check did not confirm, with what each site links instead, and the overrides the
+file has caught up with or moved past ("Sending corrections upstream", step 3), for a person to
+review into the overrides file:
 
 ```bash
 pnpm exec convex run --prod memberAccounts:reviewList '{}'
 ```
+
+**Sending corrections upstream.** The site reads the congress-legislators project's own data
+files as merged on its `main` branch (`raw.githubusercontent.com/unitedstates/congress-legislators/main`),
+never a copy, so it gets every merge the next morning. It used to read the project's published
+copy (`unitedstates.github.io/congress-legislators`, its `gh-pages` branch), which a CircleCI job
+rebuilds after each merge; that job stopped on 2026-09-24 and had still not run on 2026-11-23,
+13 merges later, our #1069 among them, so the site saw none of them. `main` is the same
+maintainers' reviewed data. If they announce that `main` is no longer safe to read directly,
+switch `SOURCE_BASE` in `convex/memberAccounts.ts` back. Our corrections are offered back to the project
+as public pull requests from the fork `shreyashguptas/congress-legislators`, which exists for
+nothing else and which nothing reads:
+
+1. **Bring the fork up to date first.** On the fork's GitHub page, "Sync fork" → "Update
+   branch"; or in a clone of it, `git fetch upstream && git push origin upstream/main:main`
+   (with `upstream` = `https://github.com/unitedstates/congress-legislators`). Between batches
+   the fork may fall behind without harm; it is synced before each new branch so a pull request
+   carries only our change.
+2. **Branch from that `main` and change only `legislators-social-media.yaml`.** Send only fixes
+   the daily check confirms on the member's own site that day, cite each member's official page
+   in the pull request, and open it against `unitedstates/congress-legislators:main`. For
+   YouTube, set `youtube_id` to the channel the member's site links (read from that channel's
+   own page), drop a `youtube` name that belongs to a different channel, and set `youtube` to the
+   name the site links (as the first batch did). The daily report (step 3) knows our YouTube
+   overrides by that name, so a fix carrying only a channel id reads "stale" there once merged.
+3. **When the project merges, delete our copy.** Once the next sync carries a fix, its override
+   says the same as the file: remove it from `memberAccountOverrides.ts`. Until then it keeps the
+   site right, but it also replaces whatever the project lists for that member and platform
+   (`applyOverrides`). If the member's account changes again, a leftover override hides it, so do
+   not leave one in place after the project's file is right. **The daily sync says which to
+   delete.** Each override records the value it replaced (`replaces`), and every run reports the
+   overrides the file now matches (**redundant**: delete them) and those where the file carries a
+   third account, neither ours nor the one ours replaced (**stale**: the account changed again,
+   and our override is hiding it; check the member's site before deleting or updating it). Both
+   are on the `member accounts synced` PostHog log line as counts and bioguide ids
+   (`overrides_redundant`, `overrides_redundant_ids`, `overrides_stale`, `overrides_stale_ids`;
+   a log attribute holds about 62 ids, so a longer list stops at the last whole id and its
+   `_truncated` attribute is true), and in full in `memberAccounts:reviewList` under each member's
+   `overrides`, with the file's account and what the member's site links. The report changes nothing a reader sees: every override still
+   applies until it is deleted. A YouTube override matches the file by channel id or by name
+   (`overrideStatus` in `convex/memberAccountsParse.ts`), as the site check does. Checked
+   against the real files on 7 Nov 2026: today's file gives 0 redundant and 0 stale, and the file
+   as the first batch would leave it gives 136 of 137 redundant (all but Rep. Schweikert's hidden
+   YouTube, which that batch does not touch) and 0 stale.
+
+First batch: 82 House members, prepared 7 Nov 2026 (15 members the file did not have, renamed
+and mistyped accounts, and YouTube channel ids), every fix confirmed by that day's site check.
+The maintainers merged it as #1069 on 2026-11-12, after two changes they asked for: renamed X
+accounts keep their `twitter_id` (the id stays with the account), and leadership office
+accounts (Whip, Speaker) stay out of their file, which lists each member's own account. On
+2026-11-23 the 130 overrides `main` now carries were deleted here. Seven stay: the office
+accounts this site shows for Reps. Clark, Emmer and Johnson (their own .gov sites link them),
+and the hidden dead YouTube link for Rep. Schweikert.
 
 At launch (1 Nov 2026), measured against every House member's home page: 1,347 of 1,423
 suggested House accounts confirmed, 433 of 439 House members with at least one. **senate.gov
@@ -670,7 +758,11 @@ next" line, a rule of the process from `lib/bill-next-step.ts` with the days lef
 Congress), and further down
 sits the "Among its peers" dot field. The page makes **one** Convex call, `bills.getPage`, which
 returns the bill (exactly what `bills.getById` returns, for the share card) together with
-its journey and peers, reading the bill row once. They used to be two calls, `getById` and
+its journey and peers, reading the bill row once. It also returns `related` (up to five
+same-topic bills of the Congress, most recently acted on, for "Keep reading") and `sponsorBills`
+(the sponsor's three newest other bills of the Congress, for the "What next" experiment), both
+short index range reads of `billCards`, the slim copy of each bill (see "Slim copies a bill page
+reads" under [Database cost](#database-cost)). They used to be two calls, `getById` and
 `getJourney`, each reading the bill, and the second read every topic row of the Congress to
 use one; see [Database cost](#database-cost). Only a bill Convex says does not exist is a
 404. Any other failure (Convex down, a server error, the network) is rethrown by
@@ -812,6 +904,24 @@ bill that carries an id is matched by it. The picker keeps one entry per shown n
 every Congress, so a name one Congress never uses (Jacky Rosen's 117th-Congress bills all say
 "Jacklyn") is found there through the member's id in the other Congresses.
 
+**Reading only the members a filter names.** `/bills` resolves a sponsor filter through
+`convex/sponsorLookup.ts`, not by reading the member rows whole. `congressSponsorNames` holds one
+row per name a member row answers to (the `nameKey` of its shown name and of each spelling),
+written with the rows in the same transaction by `writeCongressSponsors`. The filter reads the
+lookup rows for the names it was given (`by_name_key`), then just the member rows they point at
+(`congressSponsors` by `by_congress_and_name`, and by `by_congress_and_bioguide` for a member
+found in another Congress), and hands those to `resolveSponsorRequest`, which only ever keeps
+rows like that, so the answer is the same. It used to read every member of the Congress
+(~550 rows, 144 KB) for both `list` and `listCount`, and every member of every Congress
+(~2,200 rows, 489 KB) for a name the Congress never uses: a sponsor page cost 342 KB of reads for
+a current member and 978 KB for a former one showing no bills, measured on production on
+11 Dec 2026, on ~3,100 sponsor-page requests a day. Until every Congress with member rows has its
+names written, the filter reads the old way (`legacySponsorRequest`), so it never answers from a
+half-built lookup; the deploy that added the table fills it (`sponsorLookup.writeMissingNames`, see
+"After-deploy jobs"). `scripts/truth/sponsor-lookup.test.ts` asks both ways for every name every
+member answers to, in every Congress of the production copy, and requires the same rows and
+spellings in the same order.
+
 **The backfill.** After the deploy, run once:
 
 ```bash
@@ -868,9 +978,11 @@ Congresses, no member in capitals) stay red; they pass on a simulated copy with 
 | `billText` | Links to official PDF and text versions |
 | `billLegislativeSubjects` | The long per-bill subject list (HR1/119 has ~239). Stored but not surfaced |
 | `billTitles` | **Unused, and empty** — never written; the only reference is a delete loop in `mutations.ts`. Removing it is left to the owner |
-| `syncSnapshots` | Audit trail of every sync run |
+| `syncSnapshots` | Audit trail of every sync run; the newest `completed` row is the site's "Updated *n* ago" (see "Sync runs") |
 | `billCosponsors` | One row per (bill, cosponsor): member id, re-cased name, party, state, district, `sponsorshipDate`, `isOriginal`, `withdrawnDate`, and `sortKey` (page order: current before withdrawn, original first, then by date and name). Indexes `by_billId_and_sortKey` (a bill page reads exactly the ten it shows; "Show all" reads the rest in the same order) and `by_bioguideId_and_congress_and_sponsorshipDate` (a member's newest cosponsorships). `bills.cosponsorsFingerprint` is a short hash, not a copy of the list: every read of a bill row pays for it |
-| `memberAccounts` | One row per member (index `by_bioguideId`): name, chamber, state, `inOffice`, official website, and up to four suggested accounts, each with `confirmedAt` once the member's own site links it; plus the last site check. See "Members' official accounts" |
+| `memberAccounts` | One row per member (index `by_bioguideId`): name, chamber, state, `inOffice`, official website, and up to four suggested accounts, each with `confirmedAt` once the member's own site links it; plus the last site check, and `overrideFindings` (overrides the file has caught up with or moved past, for `reviewList`). See "Members' official accounts" |
+| `billCards` | A slim copy of each bill for a bill page's two short lists: `billId`, type, label, number, title, stage, latest action and introduced dates, topic, sponsor id, and `billCreationTime` (the bill's own `_creationTime`, the tie-break that keeps a list in the same order as one read from `bills`). Indexes `by_billId`, `by_congress_policy_area_and_latest_action`, `by_sponsor_congress_and_introduced`. Written by a trigger on `bills` (`convex/functions.ts`, `convex/billCards.ts`). See "Slim copies a bill page reads" |
+| `memberShownAccounts` | What a page shows of each `memberAccounts` row (`shown`: the confirmed accounts and website, or null out of office), index `by_bioguideId`. Written by a trigger on `memberAccounts` (`convex/memberShownAccounts.ts`). See "Slim copies a bill page reads" |
 
 Two design decisions worth knowing:
 
@@ -902,8 +1014,8 @@ accounts it links), floor speeches, and the full text of bills (only a link).
 
 ### Precomputed analytics
 
-`congressStats`, `congressPolicyAreas`, `congressSponsors`, `congressChamberBreakdowns`,
-`committeeBaseRates`. See [interactive-dashboard.md](interactive-dashboard.md) for the full
+`congressStats`, `congressPolicyAreas`, `congressSponsors` (and its name lookup,
+`congressSponsorNames`), `congressChamberBreakdowns`, `committeeBaseRates`. See [interactive-dashboard.md](interactive-dashboard.md) for the full
 strategy, the rules for adding one, and the two incidents that produced them.
 
 ### Accounts and AI
@@ -919,7 +1031,7 @@ strategy, the rules for adding one, and the two incidents that produced them.
 | `billChatAnalyticsSessions` / `billChatAnalyticsTurns` | Signed-in per-bill chat analytics. Orphaned the same way since `convex/chatAnalytics.ts` was deleted |
 | `indexNowQueue` | Bills whose pages changed and search engines have not been told |
 | `feedbackPictures` | One row per picture attached to feedback: `storageId`, `contentType`, `size`. Nothing about who sent it or why; the message lives in PostHog. Exists so the daily purge can find pictures older than 180 days, and (index `by_storageId`) so `avatars.sweepOrphans` does not take them for orphaned photos |
-| `backgroundJobs` | One row per long one-off job that `afterDeploy:run` starts (`name`, `state` running or done, `startedAt`, `heartbeatAt`, `finishedAt`; index `by_name`). Today only `cosponsors-backfill`. A running job whose heartbeat is two hours old is restarted by the next deploy. See "After-deploy jobs" |
+| `backgroundJobs` | One row per long one-off job that `afterDeploy:run` starts (`name`, `state` running or done, `startedAt`, `heartbeatAt`, `finishedAt`; index `by_name`). Today `cosponsors-backfill`, `bill-cards-fill` (bill pages read `billCards` only once it is `done`) and `member-shown-accounts-fill`. A running job whose heartbeat is two hours old is restarted by the next deploy. See "After-deploy jobs" |
 | `answerPrompts` | Copies of the `answer-system` prompt from PostHog prompt management: `name`, `version`, `template`, `isProduction`, `fetchedAt` (index `by_name_version`). Written only by `answerPrompts.store`, read once per answer. At most one row is production, and ten other versions are kept. Empty = the in-code default |
 | `usageEvents` | **Unused, and empty** — zero references outside `schema.ts`. Removing it is left to the owner |
 
@@ -972,8 +1084,61 @@ What was left alone, and why:
   `getCongressDashboard`): ~0.2 GB a day between them, each read sized to the page it
   serves.
 
+**December 2026.** On 11 Dec the $15 cap was reached and Convex switched production off: from
+22:39 to 23:19 UTC every page that reads Convex failed ("You have exceeded the free plan limits,
+so your deployments have been disabled"). In the period from 16 Nov, reads ran at ~2.2 GB a day,
+flat (not a regression), 99.5% reads, on ~1.9 million calls; readers' page views were flat at
+~3,000–4,500 a week, so the growth since October was crawlers. By function, over 16 Nov–11 Dec:
+
+| Function | Reads | What drives it | Now |
+| --- | --- | --- | --- |
+| `bills.list` + `bills.listCount` | 27 GB (47%) | `/bills?sponsor=…` pages, ~3,100 requests a day from crawlers following member and bill-page links. Each resolved the filter by reading every member row of the Congress, twice, and every Congress for a former member: 342–978 KB a page | The members the filter names, by index ("Reading only the members a filter names") |
+| `bills.getPage` | 17.4 GB (30%) | ~32,000 bill-page renders a day for ~58,000 distinct bills, ~18 KB each. Convex's own cache already answers a repeat of the same bill at no read cost (tested: 15 of 16 repeats were cached), so the reads are crawlers each fetching different bills | Slim copies of the rows its short lists and accounts read: ~42% fewer bytes per call ("Slim copies a bill page reads") |
+| `bills.listSorted`, hubs' counts | 3.3 GB | Hub pages | Unchanged |
+| `_system_job/snapshot_export` | 1.8 GB | The weekly accuracy-check copy of production (`accuracy.yml`) | Unchanged |
+| `bills.listForSitemap` | 1.7 GB | Reads whole bill documents to emit three fields; includes a full rebuild after the outage | Unchanged |
+| Everything scheduled | ~2 GB | Nightly sync and rollup recounts | Unchanged |
+
+A headless scraper (Chrome 148–150 with `Accept-Language: zh-CN,zh;q=0.9`, a new address per page
+from US, UK and Canadian hosts) made ~10,000 requests a day, most of them in-site navigations,
+which skip the edge cache. The Cloudflare custom rule "Check the zh-CN headless scraper"
+(Security → Security rules) gives requests whose first language is `zh-CN` a managed challenge,
+exempting verified bots and `/_next/` files; PostHog counted 78 page views by readers with that
+language in the 30 days before, against ~26,000 by the scraper, and a person passes the check.
+
+**Slim copies a bill page reads.** Measured over every bill in the production copy (Dec 2026,
+57,734 bills, JSON size of each row read, which tracks what Convex bills), a bill page read
+22.3 KB in ~32 rows. 73% of it was two things it shows a sliver of:
+
+| Read | Before | After |
+| --- | ---: | ---: |
+| Members' accounts: sponsor and shown cosponsors, ~4.5 rows | 7.9 KB (`memberAccounts`, ~1.8 KB a row: fingerprint, site check, every suggested account) | 2.5 KB (`memberShownAccounts`) |
+| "Keep reading": six same-topic bills | 5.0 KB (`bills`, ~0.85 KB a row) | 2.5 KB (`billCards`, ~0.4 KB) |
+| "What next": four of the sponsor's bills | 3.4 KB (`bills`) | 1.7 KB (`billCards`) |
+| Everything else (the bill, actions, cosponsors, summaries, base rates, text, topic row, subject) | 6.0 KB | 6.0 KB, plus the fill's job row (0.2 KB) |
+| **Per call** | **22.3 KB** | **12.9 KB** |
+
+Each copy is written by a trigger (`convex/functions.ts`) in the same transaction as the row it
+copies, through the wrapped `internalMutation` every writer of `bills` and `memberAccounts` uses
+(including `policyAreaBackfill.ts`, moved onto it here). A bill write that touches no field a card
+holds (most sync writes: `lastSyncAttempt`, `syncedEndpoints`) does not read or write the card,
+and the card ranges change less often than the bill rows did, so Convex's cache keeps more of
+them. Until `billCards.fill` has run the page reads `bills` as before; a member with no
+`memberShownAccounts` row is read from `memberAccounts`. Either way the page is the same, and
+`scripts/truth/bill-page.test.ts` proves it: it renders every bill page, every member page and
+every "Show all" list both ways and requires identical output. Rows already written do not follow
+a later change to `billCardOf` or `shownAccountsOf`; after one, run `billCards:fill` and
+`memberShownAccounts:fill` again by hand (each rewrites only the rows that differ). The cards fill
+writes its job row, which every bill page reads, only when it finishes and as a heartbeat every
+ten minutes, so it does not keep emptying Convex's cache of bill pages while it runs.
+
+Not done, for a later pass: the committee base-rate buckets (0.8 KB, every bucket of the chamber
+read to use one, for bills in committee) and the summaries (0.8 KB, every version read to pick
+the latest).
+
 Before adding anything that runs on a schedule or on every page render, multiply its reads
-by how often it runs. The four leaks above each looked small per call.
+by how often it runs. The four leaks above each looked small per call, and so did the sponsor
+filter's member read.
 
 ---
 
@@ -991,8 +1156,9 @@ more generated by `convexAuth()` in `auth.ts`: `signIn` and `signOut` (public ac
 | File | Role |
 | --- | --- |
 | `bills.ts` | The public read surface (15 functions: 12 public queries plus 3 internal diagnostics and checks) |
+| `billCards.ts`, `memberShownAccounts.ts` | The slim copies a bill page reads, the helpers the triggers in `functions.ts` write them with, and each one's one-time `fill` (internal mutations, started by `afterDeploy:run`) |
 | `mutations.ts` | Every sync write and rollup writer (30: 19 internal mutations, all trigger-wrapped, plus 6 internal queries and 5 internal actions) |
-| `congressApi.ts` | Sync, reconcile, repair, backfill (17) — **every one an `internalAction`** |
+| `congressApi.ts` | Sync, reconcile, repair, backfill (19) — **every one an `internalAction`** |
 | `answer.ts`, `catalog/` | The grounded answer engine: `stream` (the HTTP action) and `ask` (internal, the CLI path); `catalog/fetch.ts` holds the one internal query, `fetchDataset` |
 | `aiTrace.ts` | Collects each answer's PostHog AI trace events during the turn and posts them in one batch (a helper module, no registered functions) |
 | `posthogLogs.ts` | `emit`, the internal action that sends one PostHog Logs line, scheduled by `scheduleLog` and never awaited |
@@ -1125,7 +1291,7 @@ width rather than spot-checking a few.
 
 **The header is the one place that does measure itself.** It is a CSS container
 (`site-header`), and its sm / md / lg / xl are `header-sm:` / `header-md:` / `header-lg:` / `header-xl:`
-(`tailwind.config.ts`), container queries at the same widths as the screens. A floor of 1024px
+(`@custom-variant` in `app/globals.css`), container queries at the same widths as the screens. A floor of 1024px
 protects `lg:` but not `xl:`: on a 1440px window with the panel docked the header was 1024px
 wide while `xl:` still drew the 288px search field, and "Sign up" ended up under the panel.
 Measured on the header, a docked 1440px window gets the same header as a 1024px one. With the
@@ -1161,8 +1327,15 @@ the dock leave the page in view and leave it live.
 **Stepping aside.** A bill card inside an answer was always a working link, but on a phone the
 sheet covered the page it opened, so the tap read as doing nothing. `answer-panel.tsx` captures
 the click at the panel boundary and minimises *on the tap*, before the route commits — which
-also catches tapping the bill the reader is already on, where no route change ever fires. A
-`usePathname` effect backstops navigations that never pass through the panel. Because nothing
+also catches tapping the bill the reader is already on, where no route change ever fires. The
+router does nothing for a link to the current page, so the panel scrolls the page itself
+(`inPageTarget` in `lib/ask-panel-state.ts`): to the section after the link's `#`, or to the top.
+It also puts that `#` in the address bar and sends a `hashchange`, so the journey's steps unfold
+for `#bill-journey` as they do when the status card's "How it got here" link is followed.
+On a bill's page its own timeline and summary citations point at `#bill-journey` ("How it got
+here"; a bill with no journey drawn scrolls to the top, where "Where it stands" is) and
+`#bill-summary` (`sourceHref` in `lib/answer-format.ts`); citations of other bills keep the plain
+bill link. A `usePathname` effect backstops navigations that never pass through the panel. Because nothing
 unmounts, the thread's scroll position and the composer's draft survive. Focus moves to
 `<main>`, so a keyboard or screen-reader user lands on the page they just opened.
 
@@ -1261,7 +1434,6 @@ is exactly those six.
 | Tool rounds | 4. The fifth call goes out with the tool schema **withheld**, so the model has to write prose; the answer is flagged `partial`. `bills` and `topics` are described before the question (`PRIMED_DATASETS` in `convex/catalog/tools.ts`), and off bill pages the topics list is fetched too, because traces of real questions showed those two exchanges using the first two of the four rounds |
 | Rows per fetch | 20 default, 50 max. `limit: 0` is count-only — no rows, a deeper scan, an exact total |
 | Scan window | 1,000 rows (5,000, `COUNT_SCAN_LIMIT` in `convex/catalog/fetch.ts`, for a count-only or grouped read). When it fills, the result is `complete: false` and carries **no total at all** |
-| Sponsor lookups per request | 10 distinct surnames |
 | Question length | 2,000 characters |
 | History sent back to the model | 10 turns / 8,000 characters, oldest dropped first. On a follow-up, a system note just before the question repeats the model's last answer (first 400 characters) and quotes it as data and, only when the reader doubts or re-asks that question, tells it to open by saying that answer was wrong if the name or number no longer holds, and to say it stands otherwise; a new question is answered without mentioning the earlier reply (`followUpNote`, `convex/answer.ts`). Added 2026-10-05 after a reader got the wrong "latest law", asked "are you sure?", and was given the right one with no word that the first had been wrong |
 | Filters put beside `filters` | Moved into it (`filtersFromCall`, `convex/catalog/filters.ts`) when they are filters of that dataset. gpt-oss sent `"sort"` next to `filters` on 2026-10-05; it was ignored, the result came back unsorted, and the model named an arbitrary law as the newest |
@@ -1333,9 +1505,10 @@ confident, cited, wrong sentence.
 
 | File | Role |
 | --- | --- |
-| `dump.ts` | Copies the raw legislative tables out of production into `.truth-cache/` (gitignored). Read-only; keeps only public tables and deletes the rest of the export immediately |
+| `dump.ts` | Copies the raw legislative tables out of production into `.truth-cache/` (gitignored): bills and what Congress did to them, the precomputed rollups, and what a bill page reads besides (text links, cosponsors, base rates, members' official accounts). Read-only; keeps only public tables and deletes the rest of the export immediately |
 | `fakedb.ts` | A stand-in for `ctx.db` over that copy. Parses the index definitions straight out of `convex/schema.ts`, so it cannot drift, and throws on an index that does not exist |
 | `handlers.test.ts` | Runs the **real** fetch handlers against the **real** data, locally, with no deployment. This is where the accuracy fixes are actually proven |
+| `bill-page.test.ts` | Renders every bill page, member page and "Show all" cosponsor list from the full rows and again from the slim copies (`billCards`, `memberShownAccounts`), requires the two to be identical, and prints the bytes a bill page reads each way. Fails if the slim page reads 60% or more of the full one |
 | `questions.ts` / `check-answers.ts` | Ask production a fixed set of factual questions and score each answer against truth computed from raw rows. An answer that shows the model's working-out ("Let me…", "the reader means…") scores WRONG even when its number is right |
 | `extract.ts` | Pulls a checkable claim out of an answer's prose. Deliberately strict — it refuses rather than guesses, because a lenient extractor scores a wrong answer as a pass. Since 2026-10-23 it also accepts the shapes that cannot contradict the claim, each found in a correct answer it had refused: a breakdown that sums to the total ("83: 64 bills and 19 joint resolutions"), a part the answer says it includes, a denominator ("8 of 11"), "at least one", an opening Yes or No qualified by a later clause, and the bill card when the bill is named by title. A breakdown that does not sum ("104: 56 and 8") is still refused |
 
@@ -1366,7 +1539,7 @@ export that reads the whole database, ~0.5 GB of reads a run, and nightly that w
 fifth of the Convex bill. "Run workflow" on `main` runs it on demand.
 
 On the runner, the full snapshot (readers' accounts and chats included) exists only while
-`dump.ts` pulls the eight public tables out of it, and is deleted before the script exits, even
+`dump.ts` pulls the twelve public tables out of it, and is deleted before the script exits, even
 on failure. The runner is discarded after the job, and the job uploads nothing. Never add an `upload-artifact` step to it.
 
 `check-answers.ts` costs real model calls against production and is run deliberately, never in CI.
@@ -1853,7 +2026,7 @@ user that question. The rate limiter is the only spend cap on this path.
 | `scripts/check-metered-model-calls.ts` | `pnpm test` | In any module reading `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, every public `action`/`httpAction` calls `rateLimiter.limit` or `limitChatQuestion` |
 | `scripts/check-no-committed-screenshots.ts` | `pnpm test` | No image or video outside `public/`, and nothing named like a screenshot anywhere. PR screenshots go in the pull request on github.com, never in a commit (AGENTS.md). Manifest screenshots, when built, go in `public/manifest-screenshots/` and pass only while `app/manifest.ts` references them |
 | `scripts/check-type-floor.ts` | `pnpm test` | No text size under 13px (`text-[0.7rem]`, `fontSize: 10`) and no font size or line height in px (`text-[13px]`, `leading-[28px]`) in `app/`, `components/` or `lib/`, so every size follows the reader's browser font setting. The share images in `lib/og/` may use px but not go under the floor. The one sanctioned exception is `.label-eyebrow`'s 0.75rem (12px) capitals, defined once in `app/globals.css` (brand.md, "Type floor") |
-| `scripts/check-compiled-css.ts` | `pnpm test` | The compiled stylesheet is valid: no arbitrary media variant (`[@media(...)]:`) stacked under another variant such as `touchable:` (Tailwind 3 writes it in a shape the dev compiler cannot parse, which drops every style on the site), no unknown at-rule, no `undefined` |
+| `scripts/check-compiled-css.ts` | `pnpm test` | The compiled stylesheet is valid: no arbitrary media variant (`[@media(...)]:`) stacked under another variant such as `touchable:` (Tailwind 3 wrote it in a shape the dev compiler could not parse, which dropped every style on the site; kept under Tailwind 4 as a guard), no unknown at-rule, no `undefined` |
 | `pnpm check:touch [url] [/paths] [--width=820] [--shots=dir]` | Manual, needs a running site and Playwright | Every tap target at 390px with touch on is at least 44px either way, measured by hit-testing outwards from its centre (`.touch-hit` counts; a neighbour's target covering it does not), and no target's centre lands on a different target (that fails even when exempt, and names the one on top). Exempt from the size: links and dotted Terms in running text, and charts marked `data-touch-exempt`. `--shots` saves each page with every target outlined. `components/brand/touch-targets.test.ts`, in `pnpm test`, keeps the pieces it relies on in place (`.touch-hit`'s 24px under a mouse and 44px on touch, and the shared links and toggles that carry it). See "Input, not width" in `documentation/brand.md` |
 | `pnpm check:retention` | Manual, needs a key | Whether the retention flags still leave any provider able to serve, for gpt-oss-120b **and every fallback** in `OPENROUTER_FALLBACK_MODELS`. Not the Claude route, which is called directly under Anthropic's standard retention (see Retention above) |
 | `pnpm check:web-citations` | Manual, needs a key | Whether the web lookup still returns the citations the code parses |
@@ -1882,8 +2055,10 @@ with the email typed beside the code unless the provider has an `authorize` chec
 code providers (`codeProvider` in `convex/emailCodes.ts`) have one, comparing the typed email
 with the account's, trimmed and lower-cased. Without it, a reader could redeem someone else's
 pending sign-up code under their own email and land in that account (found 27 Oct 2026; the
-password-reset flow had its own check in the library, sign-up verification did not).
-`convex/emailCodes.spec.ts` runs the library's real redemption against two pending accounts.
+password-reset flow had its own check in the library, sign-up verification did not). Since
+library 0.0.97 (GHSA-hmvv-g278-4x95) the library also refuses a code whose typed email is not
+exactly the account's, before `authorize` runs, so the forms' trimming and lower-casing is
+required, not optional. `convex/emailCodes.spec.ts` runs the library's real redemption against two pending accounts.
 
 **Google sign-in runs through billsincongress.com.** Google's account picker names the site
 it will send the reader back to, and the library serves that return page, and the page that
@@ -2661,7 +2836,8 @@ Things pnpm 12 does that bite if you do not know them:
 - **Security floors for deep dependencies live in `overrides`** in `pnpm-workspace.yaml` (pnpm 12
   ignores the old `pnpm.overrides` in `package.json`). Each entry selects only the vulnerable
   versions, such as `'glob@>=10.0.0 <10.5.0'`, so it stops doing anything once the parent package
-  moves past them; delete it then. A plain `pnpm update <name>` is enough when the parent's range
+  moves past them; delete it then. There are none today: that glob floor was deleted in November
+  2026, once `@opennextjs/aws` 4.2.0 stopped pulling in glob 10. A plain `pnpm update <name>` is enough when the parent's range
   already allows the fixed version, and needs no override.
 - **Next.js and `@opennextjs/cloudflare` move together.** Each adapter release names the Next
   versions it supports in its `next` peer range, and a Next the adapter does not know can build
@@ -2893,8 +3069,11 @@ confidently and with working citations, because the fix had been merged and neve
 **After-deploy jobs.** The workflow's last step, "Start after-deploy jobs", runs
 `convex run afterDeploy:run` with the same key (`convex/afterDeploy.ts`). It starts what a new
 feature needs once, so a merge ships whole instead of waiting on a command someone has to
-remember: the first members' accounts sync and site check when `memberAccounts` is empty, and
-the cosponsors backfill until it has finished. Every step does nothing when its work is done or
+remember: the first members' accounts sync and site check when `memberAccounts` is empty, the
+cosponsors backfill until it has finished, the one-time fill of `congressSponsorNames` from the
+member rows already stored, while any Congress with member rows has no names, and the one-time
+fills of `billCards` (`billCards.fill`, ~150 mutations of 400 bills, a few minutes) and
+`memberShownAccounts` (`memberShownAccounts.fill`, one mutation) until each is done. Every step does nothing when its work is done or
 already running, so it runs on every deploy, and two quick merges never start a job twice. The
 hourly `resume-background-jobs` cron runs the same function, so a job whose chain died between
 merges is restarted within the hour. It
@@ -3071,21 +3250,38 @@ anything site-wide must be set in both that file and `next.config.mjs`.
 
 ### Zone settings (dashboard only)
 
-These live in the Cloudflare dashboard, not in the repository. Audited and set on 3 Nov 2026
-(Free zone plan, Workers Paid account):
+These live in the Cloudflare dashboard, not in the repository. Audited and set on 3 Nov 2026,
+AI crawler settings and the second custom rule changed on 7 Nov 2026 (Free zone plan, Workers
+Paid account):
 
 - **Bots.** Bot Fight Mode is on: automated traffic Cloudflare cannot verify, including
   scrapers posing as Chrome, gets a challenge. It cannot be skipped per path, so anything that
   needs to reach the site from a script (curl, a monitor) is challenged too; verified search
   engines and link-preview bots pass. It went on because of a scraper on Alibaba and Tencent
   Cloud (`47.82.x`, `43.119.x`) making 10,000–17,000 requests an hour, a few hundred per IP.
-  AI Crawler access policies: Search and Agents (assistants fetching a page for a person) are
-  allowed; Training is blocked, enforcing what `app/robots.ts` asks.
+  AI Crawler access policies: Search, Agents (assistants fetching a page for a person) **and
+  Training are all "Allow"**; training crawlers are blocked one by one instead, in AI Crawl
+  Control → Security (GPTBot, ClaudeBot, CCBot, Bytespider, Amazonbot, FacebookBot,
+  Meta-ExternalAgent, Google-CloudVertexBot, PetalBot, Timpibot, TikTok Spider, ProRataInc,
+  Novellum, Anchor Browser, Cloudflare Crawler). That list overlaps `app/robots.ts` but is not
+  the same: the switch list only holds crawlers Cloudflare can identify, so `robots.ts` alone
+  covers anthropic-ai, Claude-Web, Google-Extended, Applebot-Extended, cohere-ai, Diffbot,
+  Omgilibot, ImagesiftBot and Webzio-Extended, while Google-CloudVertexBot, TikTok Spider,
+  ProRataInc, Novellum, Anchor Browser and Cloudflare Crawler are blocked only at Cloudflare.
+  These were exactly the crawlers the old Training setting blocked, minus the four below.
+  **Never set Training to "Block":** Cloudflare files Googlebot, BingBot, Applebot and Claude-User as
+  training crawlers too, so that setting blocks search engines. It did from 3 to 7 Nov 2026,
+  turning away about 36,000 Bing crawls in one week before it was found.
 - **Rate limit** (the Free plan's single rule): more than 100 requests in 10 s from one IP, outside
   `/_next/` and `/cdn-cgi/` and from anything but a verified bot, is blocked for 10 s. The slot
   previously held a leaked-password rule that could never match (the site has no passwords and
   the check was off).
-- **Custom rule:** scanner paths (`.php`, `.env`, `.git`, `/wp-` …) are blocked.
+- **Custom rules:** scanner paths (`.php`, `.env`, `.git`, `/wp-` …) are blocked. A second rule
+  gives a Managed Challenge to `/bills/*` requests with no referrer from outside the US, unless
+  Cloudflare verifies the bot (`not cf.client.bot`). It went on 7 Nov 2026 after a scraper posing
+  as desktop Chrome, from about 4,600 IPs mostly in China, Singapore and Hong Kong, read about
+  8,300 bill pages once each (30 Oct – 5 Nov). Because it runs JavaScript, it counted as about
+  9,000 "users" in PostHog.
 - **SSL/TLS:** Full (strict), always HTTPS, TLS 1.2 minimum, TLS 1.3 with 0-RTT, HTTP/3, ECH,
   DNSSEC on. HSTS is sent by the app (above), not the zone.
 - **Email:** Email Routing forwards `hi@` (the address on the privacy and terms pages). DMARC
@@ -3157,7 +3353,7 @@ Congress, so a deleted historical Congress does not come back on its own.
 | "The answer service is not deployed yet" | The frontend is ahead of Convex. Check the "Deploy the Convex backend" step of the latest Deploy run; re-run it from the Actions tab (on `main`) once fixed |
 | A Congress shows with 0 bills | The nightly 04:00 recompute will clean it up, or delete it manually |
 | Intermittent Worker `1101` errors | The KV cache bindings are missing or misconfigured |
-| Data looks stale | Check `bills:getSyncStatus`; the daily sync runs 01:00 UTC and stats rebuild at 04:00 UTC |
+| Data looks stale | Check `bills:getSyncStatus`; the daily sync runs 01:00 UTC and stats rebuild at 04:00 UTC. If "Updated" is more than a day old, read the newest `syncSnapshots` rows: a `failed` one names the bill types and errors in `errorDetails` (see "Sync runs") |
 | A reader paid but is still Free | The webhook did not land. Check `stripeEvents` for a `failed` row and the endpoint's delivery log in Stripe; `STRIPE_WEBHOOK_SECRET` must be that endpoint's own secret |
 | No alert emails at all | `ALERT_EMAILS_LIVE` is not `true` (test mode), or `ALERTS_UNSUBSCRIBE_SECRET` is unset (every send throws) |
 
@@ -3203,7 +3399,6 @@ Recorded so nobody rediscovers them as bugs.
 | `billChats`, `billChatMessages`, `billChatAnalyticsSessions`, `billChatAnalyticsTurns` tables | Orphaned. The old per-bill chat that wrote them (`app/api/bill-chat/send`, `convex/llm.ts`, `convex/chatAnalytics.ts`, `billsService.sendChatMessage`) was replaced on 26 Aug 2026 and its code deleted on 1 Oct 2026. Nothing reads or writes the tables, but they still hold readers' old conversations; whether to delete them is the owner's decision |
 | `app/api/bill-chat/usage`, `app/api/bill-chat/_shared.ts` | **Not** dead — the account page reads the quota meter from the first, and `/api/answer` uses the cookie helpers in the second |
 | `usageEvents`, `billTitles` tables | Defined in the schema and empty, never read or written (`billTitles` is only ever deleted). Removing them is left to the owner |
-| `parseMarkers` in `catalog/cite.ts` | Exported, referenced only by its own test |
 
 Removed on 1 Oct 2026 (listed so a reader of an older version knows where they went): the old
 chat code above, `getPostHogHeaders`, the `ChatResult` type, `captureServerEvent` in
@@ -3213,7 +3408,7 @@ internal query `bills.getBillActions`, and the internal actions `congressApi.dai
 `initialHistoricalPull`; `components/ui/card.tsx`, `components/ui/progress.tsx` and
 `@radix-ui/react-progress`; `scripts/optimize-images.ts` and the `optimize-images` and
 `cf-typegen` scripts; the unused exports `BILL_TYPE_OPTIONS`, `BillStageOrder`,
-`getStageDescription` (in `lib/`), `lib/indexnow.ts` (its constant existed only for its test) and `ANONYMOUS_CHAT_DAILY_LIMIT`; `BillCard`'s never-used
+`getStageDescription` (in `lib/`) and `lib/indexnow.ts` (its constant existed only for its test); `BillCard`'s never-used
 `compact` variant (`CompactBillCard` stays); and `images.remotePatterns` and
 `typescript.ignoreBuildErrors` in `next.config.mjs`. The Convex deletions reach production only
 with the next Convex deploy.

@@ -42,7 +42,7 @@ export default {
 
     const cache = (caches as unknown as { default: Cache }).default;
     const cached = await cache.match(key);
-    if (cached) return restore(cached, 'HIT');
+    if (cached) return restore(cached);
 
     const response: Response = await openNext.fetch(request, env, ctx);
     if (!isStorableResponse(response)) return response;
@@ -61,12 +61,12 @@ export default {
     stored.headers.set('cache-control', `public, max-age=${maxAge}`);
     ctx.waitUntil(cache.put(key, stored));
 
-    return label(response, 'MISS');
+    return label(response);
   },
 };
 
 /** A stored copy, with the app's own Cache-Control and Vary back in place. */
-function restore(cached: Response, status: 'HIT'): Response {
+function restore(cached: Response): Response {
   const response = new Response(cached.body, cached);
   const cacheControl = response.headers.get(ORIGINAL_CACHE_CONTROL);
   if (cacheControl) response.headers.set('cache-control', cacheControl);
@@ -74,12 +74,12 @@ function restore(cached: Response, status: 'HIT'): Response {
   if (vary) response.headers.set('vary', vary);
   response.headers.delete(ORIGINAL_CACHE_CONTROL);
   response.headers.delete(ORIGINAL_VARY);
-  response.headers.set('x-edge-cache', status);
+  response.headers.set('x-edge-cache', 'HIT');
   return response;
 }
 
-function label(response: Response, status: 'MISS'): Response {
+function label(response: Response): Response {
   const labelled = new Response(response.body, response);
-  labelled.headers.set('x-edge-cache', status);
+  labelled.headers.set('x-edge-cache', 'MISS');
   return labelled;
 }

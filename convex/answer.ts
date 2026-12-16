@@ -346,7 +346,7 @@ function warnNoAnthropicKey() {
 async function callModel(
   messages: ChatMessage[],
   apiKey: string | undefined,
-  opts: { withTools?: boolean; trace?: AnswerTrace; omitReasoning?: boolean } = {},
+  opts: { withTools: boolean; trace?: AnswerTrace; omitReasoning?: boolean },
 ): Promise<{ message: any; lengthCapped: boolean; reasoningRefused?: boolean }> {
   const model = process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
   if (!apiKey) {
@@ -356,7 +356,7 @@ async function callModel(
   const sent = forOpenRouter(messages);
   const fallbacks = fallbackModels();
   const temperature = 0.3;
-  const withTools = opts.withTools ?? true;
+  const { withTools } = opts;
   // After a refusal the parameter is left out, so the request carries the
   // model's own default. Retrying with { enabled: false } instead was itself
   // refused by a model that always reasons: gpt-oss answers "Reasoning is
@@ -424,7 +424,7 @@ async function callModel(
       // tools-schema 400 looks the same), so the log says what happened, not why.
       console.error(`400 with a reasoning setting, retrying without it: ${message}`);
       const retried = await callModel(
-        sent.map(({ reasoning_details: _dropped, ...rest }) => rest),
+        sent,
         apiKey,
         { ...opts, omitReasoning: true },
       );

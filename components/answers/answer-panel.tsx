@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { RateLimitDialog } from '@/components/bills/rate-limit-dialog';
 import { Button } from '@/components/ui/button';
 import { DOCK_MIN_VIEWPORT_PX, layoutModeFor, RAIL_MIN_VIEWPORT_PX, viewportWidth } from '@/lib/ask-panel';
-import { askInHeaderOnly, launcherVisible, panelInert } from '@/lib/ask-panel-state';
+import { askInHeaderOnly, inPageTarget, launcherVisible, panelInert } from '@/lib/ask-panel-state';
 import { surfaceFor } from '@/lib/page-context';
 import { useAnswers, useNoteNavReason } from './answer-provider';
 import AnswerThread from './answer-thread';
@@ -16,6 +16,26 @@ import { HistoryList } from './history-list';
 import { AskLauncher } from './ask-launcher';
 import { ResizeHandle } from './resize-handle';
 import { resetSwiped, useDragDismiss } from '@/hooks/use-drag-dismiss';
+
+/**
+ * Scroll the page to the element with this id, or to the top for ''.
+ *
+ * The id goes into the address bar as well, the way a plain `#id` link would
+ * put it there, and a `hashchange` is sent: sections that open on arrival
+ * listen for it (the journey's steps unfold for `#bill-journey`, see
+ * components/bills/bill-journey.tsx), so a cited timeline is not left folded.
+ * `history.state` is kept as is, because the Next router keeps its own state
+ * there.
+ */
+function scrollToSection(id: string) {
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const target = id ? document.getElementById(id) : null;
+  if (target) {
+    window.history.replaceState(window.history.state, '', `#${id}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    target.scrollIntoView({ behavior, block: 'start' });
+  } else window.scrollTo({ top: 0, behavior });
+}
 
 /**
  * The persistent panel (spec §6.2).
@@ -177,6 +197,18 @@ export function AnswerPanel() {
     const href = anchor.getAttribute('href') ?? '';
     if (!href.startsWith('/')) return;
 
+    // A link to the page the reader is already on, such as a citation of the
+    // bill they are reading: the router does nothing for it, so a click looked
+    // dead. Scroll to the section it cites, or to the top. The scroll waits a
+    // frame for the sheet's scroll lock to lift.
+    const section = inPageTarget(href, pathname);
+    if (section !== null) {
+      e.preventDefault();
+      minimize('entity_navigation');
+      requestAnimationFrame(() => scrollToSection(section));
+      return;
+    }
+
     noteNavReason('entity_navigation');
     minimize('entity_navigation');
   };
@@ -237,7 +269,7 @@ export function AnswerPanel() {
         aria-labelledby="ask-title"
         onClickCapture={onClickCapture}
         className={cn(
-          'ask-panel flex flex-col border-line bg-paper focus:outline-none',
+          'ask-panel flex flex-col border-line bg-paper focus:outline-hidden',
           // Sheet: square and flush under the header, whose bottom rule is its
           // top edge. Rounded corners there exposed the page behind them as
           // wedges (black over the home page's dark stage), and a border of its
@@ -275,7 +307,7 @@ export function AnswerPanel() {
             included (--header-h), so docked beside it the two bottom rules are
             one continuous line across the window.
           */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line py-1.5 pl-4 pr-2 lg:h-[var(--header-h)] lg:py-0 lg:pl-5 lg:pr-3">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line py-1.5 pl-4 pr-2 lg:h-(--header-h) lg:py-0 lg:pl-5 lg:pr-3">
             <h2 id="ask-title" className="label-eyebrow min-w-0 truncate">
               {showHistory ? 'Your conversations' : 'Ask'}
             </h2>

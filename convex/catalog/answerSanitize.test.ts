@@ -699,4 +699,3 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(`convex/catalog/answerSanitize.test.ts — ${passed} passed`);
-export {};

@@ -26,12 +26,13 @@ export type BillsBranch =
   | "billType"
   | "congress";
 
+/** Read-only: `chooseBillsIndex` hands out the shared rule-table object itself. */
 export interface BillsIndexPlan {
-  branch: BillsBranch;
+  readonly branch: BillsBranch;
   /** Convex index name this branch reads, or "search_title". */
-  indexName: string;
+  readonly indexName: string;
   /** Filter keys the chosen index enforces itself. Everything else is in memory. */
-  indexed: string[];
+  readonly indexed: readonly string[];
 }
 
 /**
@@ -231,11 +232,9 @@ const CONGRESS_ONLY: BillsIndexPlan = {
 
 export function chooseBillsIndex(filters: Record<string, unknown>): BillsIndexPlan {
   for (const rule of RULES) {
-    // Copied, not shared: a caller mutating `indexed` on a returned plan would
-    // silently rewrite the rule table for every later call in the process.
-    if (rule.when(filters)) return { ...rule.plan, indexed: [...rule.plan.indexed] };
+    if (rule.when(filters)) return rule.plan;
   }
-  return { ...CONGRESS_ONLY, indexed: [...CONGRESS_ONLY.indexed] };
+  return CONGRESS_ONLY;
 }
 
 /** How many of the caller's row filters the chosen index could NOT enforce. */

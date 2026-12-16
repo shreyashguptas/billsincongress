@@ -10,9 +10,13 @@ import {
   mutation as rawMutation,
 } from "./_generated/server";
 import { billsByChamber, billsByStage, DEFAULT_STAGE } from "./aggregates";
+import { billCardOf, sameCard, writeCard } from "./billCards";
+import { writeShownAccounts } from "./memberShownAccounts";
 
 /**
- * Triggers that keep the bill aggregates in sync with the `bills` table: any
+ * Triggers that keep derived data in step with its source: the bill aggregates
+ * and `billCards` with `bills`, and `memberShownAccounts` with
+ * `memberAccounts`. For the aggregates: any
  * mutation importing `internalMutation` / `mutation` from this module (rather
  * than from `_generated/server`) fires them transactionally on every bills
  * insert / patch / replace / delete. `idempotentTrigger()` is used so writes
@@ -67,6 +71,26 @@ triggers.register(
   "bills",
   onKeyChange(billsByStage.idempotentTrigger<BillsCtx>(), stageKey),
 );
+
+// The slim copy a bill page's short lists read (convex/billCards.ts). Most bill
+// writes are sync bookkeeping (lastSyncAttempt, syncedEndpoints) that no card
+// holds, so the card is read and written only when one of its fields changed.
+triggers.register("bills", async (ctx, change) => {
+  if (
+    change.operation === "update" &&
+    sameCard(billCardOf(change.oldDoc), billCardOf(change.newDoc))
+  ) {
+    return;
+  }
+  const billId = (change.newDoc ?? change.oldDoc).billId;
+  await writeCard(ctx, billId, change.newDoc);
+});
+
+// What a page shows of a member's accounts (`memberShownAccounts`), rewritten
+// with the row it is read from.
+triggers.register("memberAccounts", async (ctx, change) => {
+  await writeShownAccounts(ctx, (change.newDoc ?? change.oldDoc).bioguideId, change.newDoc);
+});
 
 export const internalMutation = customMutation(
   rawInternalMutation,
