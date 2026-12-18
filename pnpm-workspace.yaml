@@ -22,3 +22,15 @@ allowBuilds:
 # saying why, and delete it once it is 3 days old.
 minimumReleaseAge: 4320
 minimumReleaseAgeStrict: true
+
+# Security fixes that the dependency tree cannot reach yet, because a
+# dependency pins an exact older version. Same major in both, so nothing that
+# asks for them changes. Delete each once its pinning package moves past it.
+overrides:
+  # @convex-dev/aggregate 0.4.1 pins convex-helpers 0.1.128, inside the
+  # range of GHSA-wpxp-gqx6-4p5w (>=0.1.104 <0.1.132). This app already runs
+  # 0.1.139 itself, so the override only makes the component match it.
+  convex-helpers: 0.1.139
+  # @opennextjs/aws -> @node-minify/terser pins terser 5.46.0; terser before
+  # 5.51.3 can copy an input source map's sourcesContent into its output.
+  terser: 5.51.4
