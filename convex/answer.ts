@@ -27,7 +27,7 @@ import {
   isAllDeliberation,
   sanitizeAnswer,
 } from "./catalog/answerSanitize";
-import { parsePageContext, renderContextBlock, type PageContext } from "./catalog/context";
+import { BILL_ID_PATTERN, parsePageContext, renderContextBlock, type PageContext } from "./catalog/context";
 import { checkSearchQuery } from "../lib/search-query-guard";
 import { billsInScope, keepWebResultsForBill, withheldNote } from "./catalog/webResults";
 import { scheduleLog, type LogAttributes, type LogLevel } from "./posthogLogs";
@@ -264,18 +264,75 @@ export function followUpNote(lastAnswer: string): string {
 }
 
 /**
+ * The note on the reader's last answer, for runLoop. The chat stays open from
+ * one page to the next, so that answer can be about a different bill. Live, a
+ * reader asked "What does this bill actually do?" on S. 5620 and again on
+ * S. 5622, and the correct answer about S. 5622 opened with "My earlier answer
+ * was wrong". followUpNote is only for an answer about the bill on screen now.
+ */
+export function earlierAnswerNote(
+  lastAnswer: HistoryTurn,
+  billOnScreen: string | undefined,
+  reasked = false,
+): string {
+  const note = followUpNote(lastAnswer.content);
+  const askedOn = askedOnBill(lastAnswer.billId);
+  const now = billOnScreen ?? null;
+  if (askedOn === undefined || askedOn === now) return note;
+  const page = (billId: string | null) => (billId ? `bill ${billId}` : "a page with no bill open");
+  // The very question that got that reply, word for word, now asked on another
+  // page: the starter questions ("What does this bill actually do?") are the
+  // same on every bill. Nothing here is a doubt, so the correction rule and the
+  // quote are left out altogether; with them the model still opened 7 answers
+  // in a week (plan #287) with "My earlier answer was wrong".
+  if (reasked) {
+    return (
+      `The reader asked this same question earlier on ${page(askedOn)} and is now on ` +
+      `${page(now)}. It is about the page on screen now: answer it fresh for that page. ` +
+      `Do not mention, compare with or correct the earlier reply; it was about another page.`
+    );
+  }
+  // Answer cards link to bill pages, so "are you sure?" right after a move is
+  // still a doubt: the rule above stays, and only the re-asked question changes.
+  return (
+    `${note} That reply was asked on ${page(askedOn)}; the reader is now on ${page(now)}. ` +
+    `A question about "this bill" is about the page they are on now, so the same question ` +
+    `asked again here is a new question: answer it fresh and do not call that reply wrong. ` +
+    `Use the correction rule above only if the reader clearly doubts that reply itself.`
+  );
+}
+
+/** Two questions read the same: case, spacing and end punctuation aside. */
+export function sameQuestion(a: string, b: string): boolean {
+  const norm = (q: string) => q.toLowerCase().replace(/[\s?.!]+/g, " ").trim();
+  return norm(a) === norm(b);
+}
+
+/**
+ * The bill on screen when an answer was asked: a bill id, null for a page with
+ * no bill, undefined when unknown (an older page, or a resumed thread). Checked
+ * against the bill-id pattern because it goes into a system message.
+ */
+function askedOnBill(raw: unknown): string | null | undefined {
+  if (raw === null) return null;
+  if (typeof raw === "string" && BILL_ID_PATTERN.test(raw)) return raw;
+  return undefined;
+}
+
+/** One turn of client-supplied history. `billId`: see askedOnBill. */
+export type HistoryTurn = { role: "user" | "assistant"; content: string; billId?: string | null };
+
+/**
  * Trim client-supplied history: it arrives from the browser (spec §4.7), so an
  * unbounded transcript is a cost attack. Oldest turns go first.
  */
-export function capHistory(
-  history: Array<{ role: "user" | "assistant"; content: string }>,
-): Array<{ role: "user" | "assistant"; content: string }> {
+export function capHistory(history: HistoryTurn[]): HistoryTurn[] {
   // The browser sends this; its type is not a guarantee. Any other role would
   // reach Claude as a system instruction or an orphan tool result.
   const recent = history
     .filter((t) => (t.role === "user" || t.role === "assistant") && typeof t.content === "string")
     .slice(-MAX_HISTORY_TURNS);
-  const out: Array<{ role: "user" | "assistant"; content: string }> = [];
+  const out: HistoryTurn[] = [];
   let chars = 0;
   for (let i = recent.length - 1; i >= 0; i--) {
     const turn = recent[i];
@@ -632,7 +689,7 @@ async function runLoop(
   opts: {
     question: string;
     pageContext?: PageContext | null;
-    history: Array<{ role: "user" | "assistant"; content: string }>;
+    history: HistoryTurn[];
     keys: ModelKeys;
     scope?: AnswerScope;
     onWork?: (entry: WorkLogEntry) => void;
@@ -810,8 +867,10 @@ async function runLoop(
   // 2026-10-05 it named the wrong "latest law", was asked "are you sure?" and
   // "why did you change your answer?", and gave the right law both times with
   // no word that the first answer had been wrong. The rule in the system prompt
-  // alone did not do it.
-  const lastAnswer = [...capHistory(opts.history)].reverse().find((m) => m.role === "assistant");
+  // alone did not do it. Not when that answer was about another bill.
+  const recentTurns = capHistory(opts.history);
+  const answerAt = recentTurns.map((m) => m.role).lastIndexOf("assistant");
+  const lastAnswer = answerAt >= 0 ? recentTurns[answerAt] : undefined;
   messages.push({ role: "user", content: opts.question });
 
   // What the reader has on screen, and the follow-up note: the site speaking,
@@ -820,7 +879,15 @@ async function runLoop(
   // prompt, and each page variant cached a prompt of its own.
   const pageNote = renderContextBlock(opts.pageContext ?? null, opts.scope?.label).trim();
   if (pageNote) messages.push({ role: "system", content: pageNote });
-  if (lastAnswer) messages.push({ role: "system", content: followUpNote(lastAnswer.content) });
+  if (lastAnswer) {
+    const askedBefore = recentTurns.slice(0, answerAt).reverse().find((m) => m.role === "user");
+    const reasked =
+      askedBefore !== undefined && sameQuestion(askedBefore.content, opts.question);
+    messages.push({
+      role: "system",
+      content: earlierAnswerNote(lastAnswer, opts.pageContext?.billId, reasked),
+    });
+  }
 
   let partial = false;
   let truncatedByLength = false;
@@ -1201,6 +1268,7 @@ export const ask = internalAction({
         v.object({
           role: v.union(v.literal("user"), v.literal("assistant")),
           content: v.string(),
+          billId: v.optional(v.union(v.string(), v.null())),
         }),
       ),
     ),

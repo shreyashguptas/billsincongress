@@ -101,8 +101,9 @@ export function parseAskOutput(stdout: string): AskResult | null {
 }
 
 function ask(question: TruthQuestion): AskResult {
-  const args: Record<string, string> = { question: question.question };
+  const args: Record<string, unknown> = { question: question.question };
   if (question.focusBillId) args.focusBillId = question.focusBillId;
+  if (question.history) args.history = question.history;
 
   let stdout: string;
   try {
@@ -198,8 +199,22 @@ export function scoreRun(expected: Expected, result: AskResult): RunResult {
   return scored.outcome === "CORRECT" ? scored : { ...scored, said: flatten(text) };
 }
 
+/**
+ * An opening that disowns an earlier answer. Written here, not imported, for
+ * the reason above: the wording production shipped was "My earlier answer was
+ * wrong. It described H.R. 1520".
+ */
+const DISOWNS_EARLIER =
+  /\b(?:my |the |that )?(?:earlier|previous|last|prior) (?:answer|reply|response) (?:was|is) (?:wrong|incorrect|mistaken)\b|\bI was wrong\b/i;
+
 function scoreText(expected: Expected, text: string): RunResult {
   switch (expected.kind) {
+    case "noCorrection": {
+      const opening = text.split(/(?<=[.!?])\s/)[0] ?? text;
+      return DISOWNS_EARLIER.test(opening)
+        ? { outcome: "WRONG", got: `called the earlier answer wrong: "${flatten(opening)}"` }
+        : { outcome: "CORRECT", got: "no correction" };
+    }
     case "number":
       return scoreExtraction(expected, extractNumber(text));
     case "boolean":
