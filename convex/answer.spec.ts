@@ -322,6 +322,25 @@ test("the same question on the same bill's page still owns a correction", async 
   expect(sent[sent.length - 1]?.content).toMatch(/FIRST sentence must say that reply was wrong/);
 });
 
+test("a starter asked again word for word on the same bill keeps the correction rule", async () => {
+  // Only a move to another page makes a re-ask a new question. On the same bill
+  // it is the doubt the rule exists for (the 2026-10-05 "latest law" case).
+  replyWith(["That reply stands."]);
+  await convexTest(schema, modules).action(internal.answer.ask, {
+    question: "What does this bill actually do?",
+    context: { route: "bill", billId: "5622s119" },
+    history: [
+      { role: "user", content: "What does this bill actually do?", billId: "5622s119" },
+      { role: "assistant", content: "S. 5622 does one thing.", billId: "5622s119" },
+    ],
+  });
+  const sent = requests[0].messages;
+  const note = sent[sent.length - 1]?.content ?? "";
+  expect(note).toMatch(/FIRST sentence must say that reply was wrong/);
+  expect(note).toContain(JSON.stringify("S. 5622 does one thing."));
+  expect(note).not.toMatch(/Do not mention, compare with or correct/);
+});
+
 test("an answer with no bill or a malformed bill tag keeps the correction note", async () => {
   // Older pages and resumed threads send no tag; a forged one never reaches the prompt.
   replyWith(["That reply stands.", "That reply stands."]);
