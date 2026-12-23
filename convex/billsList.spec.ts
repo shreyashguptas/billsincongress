@@ -195,3 +195,51 @@ describe("sponsor filter through the name lookup (convex/sponsorLookup.ts)", () 
     expect(await listAll(t, ["Jacky Rosen"])).toHaveLength(5);
   });
 });
+
+describe("bills.list title search and apostrophes", () => {
+  // Congress writes many titles with a curly apostrophe; a keyboard types a
+  // straight one. Readers searching the exact title got "No bills found".
+  test("a straight or missing apostrophe finds a title written with a curly one", async () => {
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      for (const [billNumber, title] of [
+        ["9237", "Take Care of America\u2019s Veterans Act"],
+        ["9238", "Caring for America's Farmers Act"],
+        ["9239", "Veterans Benefits Act"],
+      ] as const) {
+        await ctx.db.insert("bills", {
+          billId: `${billNumber}hr119`,
+          congress: 119,
+          billType: "hr",
+          billNumber,
+          billTypeLabel: "H.R.",
+          title,
+          introducedDate: "2025-06-01",
+          sponsorFirstName: "A",
+          sponsorLastName: "Member",
+          sponsorState: "TX",
+          progressStage: 20,
+          updatedAt: "2025-06-01T00:00:00Z",
+        });
+      }
+    });
+
+    for (const titleFilter of [
+      "Take Care of America's Veterans",
+      "Take Care of America\u2019s Veterans",
+      "Take Care of Americas Veterans",
+    ]) {
+      const page = await t.query(api.bills.list, { congress: 119, titleFilter });
+      expect(page.data.map((b) => b.billId), titleFilter).toEqual(["9237hr119"]);
+      const count = await t.query(api.bills.listCount, { congress: 119, titleFilter });
+      expect(count, titleFilter).toEqual({ count: 1, exact: true });
+    }
+
+    // The reverse: a curly mark typed against a straight title.
+    const page = await t.query(api.bills.list, {
+      congress: 119,
+      titleFilter: "America\u2019s Farmers",
+    });
+    expect(page.data.map((b) => b.billId)).toEqual(["9238hr119"]);
+  });
+});

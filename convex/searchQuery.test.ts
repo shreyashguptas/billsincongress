@@ -12,6 +12,7 @@
  */
 import assert from "node:assert/strict";
 import {
+  foldTitleText,
   sanitizeSearchQuery,
   truncateToBytes,
   SEARCH_MAX_TERMS,
@@ -137,6 +138,19 @@ it("applies the term ceiling and the byte ceiling together", () => {
   for (const term of terms) {
     assert.equal(byteLength(term), SEARCH_MAX_TERM_BYTES);
   }
+});
+
+// --- quote marks: what a keyboard types vs what Congress wrote --------------
+
+it("reads a straight, a curly and a missing apostrophe as the same word", () => {
+  const title = foldTitleText("Take Care of America’s Veterans Act");
+  for (const typed of ["America's", "America’s", "Americas", "AMERICAʼS"]) {
+    assert.ok(title.includes(foldTitleText(typed)), typed);
+  }
+});
+
+it("drops straight and curly double quotes", () => {
+  assert.equal(foldTitleText("“Student Visa” \"Act\""), "student visa act");
 });
 
 if (failures.length > 0) {

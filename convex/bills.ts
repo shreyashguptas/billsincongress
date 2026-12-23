@@ -6,7 +6,7 @@ import { billsByChamber, billsByStage } from "./aggregates";
 import { calculateBillStage, BillStages } from "./billStage";
 import { buildJourney } from "./billJourney";
 import { MIN_BASE_RATE_SAMPLE, MS_PER_DAY } from "./baseRates";
-import { SEARCH_LIMIT, sanitizeSearchQuery } from "./searchQuery";
+import { SEARCH_LIMIT, foldTitleText, sanitizeSearchQuery } from "./searchQuery";
 import {
   chamberBounds,
   chamberOf,
@@ -632,9 +632,10 @@ function buildBillPredicate(
   // "sunshine protection act" would otherwise match all 1,024 bills containing
   // "act". Relevance ranking puts every-term matches at the top, so they survive
   // the 1,024-result ceiling; prefix typing still resolves.
+  // Both sides are folded (foldTitleText), so a straight apostrophe typed on a
+  // keyboard finds a title Congress wrote with a curly one.
   const titleWords = args.titleFilter
-    ? args.titleFilter
-        .toLowerCase()
+    ? foldTitleText(args.titleFilter)
         .split(/\s+/)
         .filter((w) => w.length > 0)
     : null;
@@ -660,7 +661,7 @@ function buildBillPredicate(
       return false;
     }
     if (titleWords) {
-      const title = bill.title.toLowerCase();
+      const title = foldTitleText(bill.title);
       for (const w of titleWords) {
         if (!title.includes(w)) return false;
       }

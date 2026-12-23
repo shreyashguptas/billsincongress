@@ -49,3 +49,24 @@ export function sanitizeSearchQuery(raw: string): string {
     .map((term) => truncateToBytes(term, SEARCH_MAX_TERM_BYTES))
     .join(" ");
 }
+
+/**
+ * Quote and apostrophe marks, straight or typographic. Congress writes many
+ * titles with a curly apostrophe ("Take Care of America’s Veterans Act") while
+ * a keyboard types a straight one, and some readers leave it out ("Americas").
+ * Leaving it out is only rescued when other words pull the bill into the
+ * search-index candidates: the index splits "America’s" into "america" + "s",
+ * so a lone "Americas" term matches nothing there and never reaches this fold.
+ */
+const QUOTE_MARKS = /['‘’ʼ`´"“”]/g;
+
+/**
+ * Lower-case text with every quote mark removed, so the every-word title check
+ * treats "America's", "America’s" and "Americas" as the same word (see above
+ * for why a lone "Americas" still finds nothing). Applied to
+ * both the reader's words and the title; only for that in-memory check, never
+ * to the search-index query, whose tokenizer already splits on these marks.
+ */
+export function foldTitleText(s: string): string {
+  return s.toLowerCase().replace(QUOTE_MARKS, "");
+}

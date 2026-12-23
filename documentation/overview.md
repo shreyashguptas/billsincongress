@@ -842,7 +842,13 @@ Filters with no index of their own (bill type, date ranges) can still
 truncate — they now say so rather than implying completeness.
 
 Search matches **titles only** (the only search index is `search_title`), plus a separate
-exact bill-number lookup path. A query longer than the index allows is trimmed to fit
+exact bill-number lookup path. Every word typed must appear in the title; that check
+(`buildBillPredicate`, `convex/bills.ts`) compares both sides through `foldTitleText`
+(`convex/searchQuery.ts`), which drops apostrophes and quote marks of every style, because
+Congress writes many titles with a curly apostrophe ("America’s") and a keyboard types a
+straight one. It runs after the index has picked candidates, and the index splits "America’s"
+into "america" + "s", so "Americas" with no apostrophe is rescued only when other words pull
+the bill in. The assistant's title lookup (`convex/catalog/fetch.ts`) does not fold yet. A query longer than the index allows is trimmed to fit
 (degrading into a looser search) rather than throwing. When a search hits the 1,024 ceiling
 the count is returned as a floor so the UI can say "at least N" instead of a confident wrong
 total.
