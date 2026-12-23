@@ -270,12 +270,28 @@ export function followUpNote(lastAnswer: string): string {
  * S. 5622, and the correct answer about S. 5622 opened with "My earlier answer
  * was wrong". followUpNote is only for an answer about the bill on screen now.
  */
-export function earlierAnswerNote(lastAnswer: HistoryTurn, billOnScreen: string | undefined): string {
+export function earlierAnswerNote(
+  lastAnswer: HistoryTurn,
+  billOnScreen: string | undefined,
+  reasked = false,
+): string {
   const note = followUpNote(lastAnswer.content);
   const askedOn = askedOnBill(lastAnswer.billId);
   const now = billOnScreen ?? null;
   if (askedOn === undefined || askedOn === now) return note;
   const page = (billId: string | null) => (billId ? `bill ${billId}` : "a page with no bill open");
+  // The very question that got that reply, word for word, now asked on another
+  // page: the starter questions ("What does this bill actually do?") are the
+  // same on every bill. Nothing here is a doubt, so the correction rule and the
+  // quote are left out altogether; with them the model still opened 7 answers
+  // in a week (plan #287) with "My earlier answer was wrong".
+  if (reasked) {
+    return (
+      `The reader asked this same question earlier on ${page(askedOn)} and is now on ` +
+      `${page(now)}. It is about the page on screen now: answer it fresh for that page. ` +
+      `Do not mention, compare with or correct the earlier reply; it was about another page.`
+    );
+  }
   // Answer cards link to bill pages, so "are you sure?" right after a move is
   // still a doubt: the rule above stays, and only the re-asked question changes.
   return (
@@ -284,6 +300,12 @@ export function earlierAnswerNote(lastAnswer: HistoryTurn, billOnScreen: string 
     `asked again here is a new question: answer it fresh and do not call that reply wrong. ` +
     `Use the correction rule above only if the reader clearly doubts that reply itself.`
   );
+}
+
+/** Two questions read the same: case, spacing and end punctuation aside. */
+export function sameQuestion(a: string, b: string): boolean {
+  const norm = (q: string) => q.toLowerCase().replace(/[\s?.!]+/g, " ").trim();
+  return norm(a) === norm(b);
 }
 
 /**
@@ -846,7 +868,9 @@ async function runLoop(
   // "why did you change your answer?", and gave the right law both times with
   // no word that the first answer had been wrong. The rule in the system prompt
   // alone did not do it. Not when that answer was about another bill.
-  const lastAnswer = [...capHistory(opts.history)].reverse().find((m) => m.role === "assistant");
+  const recentTurns = capHistory(opts.history);
+  const answerAt = recentTurns.map((m) => m.role).lastIndexOf("assistant");
+  const lastAnswer = answerAt >= 0 ? recentTurns[answerAt] : undefined;
   messages.push({ role: "user", content: opts.question });
 
   // What the reader has on screen, and the follow-up note: the site speaking,
@@ -856,7 +880,13 @@ async function runLoop(
   const pageNote = renderContextBlock(opts.pageContext ?? null, opts.scope?.label).trim();
   if (pageNote) messages.push({ role: "system", content: pageNote });
   if (lastAnswer) {
-    messages.push({ role: "system", content: earlierAnswerNote(lastAnswer, opts.pageContext?.billId) });
+    const askedBefore = recentTurns.slice(0, answerAt).reverse().find((m) => m.role === "user");
+    const reasked =
+      askedBefore !== undefined && sameQuestion(askedBefore.content, opts.question);
+    messages.push({
+      role: "system",
+      content: earlierAnswerNote(lastAnswer, opts.pageContext?.billId, reasked),
+    });
   }
 
   let partial = false;

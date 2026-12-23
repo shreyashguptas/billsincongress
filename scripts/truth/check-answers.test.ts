@@ -163,6 +163,22 @@ it("still scores a bill outside the tie WRONG", () => {
   assert.equal(r.outcome, "WRONG");
 });
 
+// --- no correction ----------------------------------------------------------
+
+const noCorrection: Expected = { kind: "noCorrection", value: false, note: "" };
+
+it("scores the live 'my earlier answer was wrong' opening WRONG", () => {
+  const r = scoreRun(noCorrection, {
+    text: "My earlier answer was wrong. It described H.R. 1520; S. 5622 would do something else.",
+  });
+  assert.equal(r.outcome, "WRONG");
+});
+
+it("scores a fresh answer about the bill on screen correct", () => {
+  const r = scoreRun(noCorrection, { text: "S. 5622 would do something else. It is in committee." });
+  assert.equal(r.outcome, "CORRECT");
+});
+
 // --- names ------------------------------------------------------------------
 
 const fewestInCalifornia: Expected = { kind: "name", value: "James Gallagher", note: "" };

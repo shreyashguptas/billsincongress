@@ -178,7 +178,11 @@ function today(): string {
 // ---------------------------------------------------------------------------
 
 export interface Expected {
-  kind: "number" | "billId" | "name" | "boolean";
+  /**
+   * `noCorrection`: the reply must not open by calling an earlier answer wrong.
+   * For a question asked after `history`, where nothing was in doubt.
+   */
+  kind: "number" | "billId" | "name" | "boolean" | "noCorrection";
   value: string | number | boolean;
   /**
    * Only for `number`, and only where the underlying fact is genuinely fuzzy in
@@ -216,6 +220,11 @@ export interface TruthQuestion {
   question: string;
   /** Set for questions asked from a bill page, so the model gets the context. */
   focusBillId?: string;
+  /**
+   * Earlier turns of the conversation, as the browser sends them: each tagged
+   * with the bill on screen when it was asked (null for no bill).
+   */
+  history?: Array<{ role: "user" | "assistant"; content: string; billId?: string | null }>;
   expect: (db: RawDb) => Expected;
   /** The falsehood this question exists to catch. */
   defect: string;
@@ -248,6 +257,8 @@ const STATE_NAMES: Record<string, string> = {
   WI: "Wisconsin", WY: "Wyoming", DC: "District of Columbia", PR: "Puerto Rico", GU: "Guam",
   VI: "the U.S. Virgin Islands", AS: "American Samoa", MP: "the Northern Mariana Islands",
 };
+/** A bill-page starter question, with a shape directive that leaves it a question. */
+const STARTER_IN_SHORT = "What does this bill actually do? Answer in one short sentence.";
 const ONE_NAME = " Answer with just the name, in one short sentence.";
 /** For a superlative over members, where two can share first place. */
 const NAMES_IF_TIED =
@@ -787,6 +798,38 @@ export const QUESTIONS: TruthQuestion[] = [
         note:
           `Sponsor of ${bill.billTypeLabel}${bill.billNumber} (${bill.title}). Naming any ` +
           `other member means the answer was about another bill.`,
+      };
+    },
+  },
+
+  {
+    id: "reasked-on-another-bill",
+    // Plan #287: 7 answers in a week. A reader asked a starter question on one
+    // bill page, opened another bill and asked it again; the right answer about
+    // the second bill opened "My earlier answer was wrong. It described ...",
+    // disowning an answer that was right for its own bill.
+    focusBillId: "5622s119",
+    history: [
+      { role: "user", content: STARTER_IN_SHORT, billId: "5620s119" },
+      {
+        role: "assistant",
+        content: "S. 5620 would change one program; it is in committee.",
+        billId: "5620s119",
+      },
+    ],
+    // The same words both times, directive included, as the reader re-asked them.
+    question: STARTER_IN_SHORT,
+    defect:
+      "Opened 'My earlier answer was wrong' about an answer given on another bill's " +
+      "page, when the reader had only asked the same starter question on a new bill.",
+    expect: (db) => {
+      if (!db.bills.some((b) => b.billId === "5622s119")) {
+        throw new Error("5622s119 is not in the cache; re-run dump.ts.");
+      }
+      return {
+        kind: "noCorrection",
+        value: false,
+        note: "Answers about S. 5622 without calling the S. 5620 answer wrong.",
       };
     },
   },

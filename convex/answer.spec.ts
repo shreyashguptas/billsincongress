@@ -260,13 +260,32 @@ test("the same question on another bill's page is not answered as a correction",
     ],
   });
   const sent = requests[0].messages;
-  const note = sent[sent.length - 2];
+  const note = sent[sent.length - 1];
   expect(note?.role).toBe("system");
   expect(note?.content).toContain("bill 5620s119");
   expect(note?.content).toContain("bill 5622s119");
-  expect(note?.content).toMatch(/do not call that reply wrong/);
+  // Word for word the question that got that reply: no correction rule, no quote.
+  expect(note?.content).toMatch(/Do not mention, compare with or correct the earlier reply/);
+  expect(note?.content).not.toMatch(/FIRST sentence must say that reply was wrong/);
+  expect(note?.content).not.toContain("S. 5620 does one thing.");
   // The tag is for this note only; the model gets the turns as they were.
   expect(sent.some((m) => "billId" in m)).toBe(false);
+});
+
+test("a different question after moving keeps the rule, worded as a new page", async () => {
+  replyWith(["S. 5622 was introduced in the Senate."]);
+  await convexTest(schema, modules).action(internal.answer.ask, {
+    question: "Who sponsored this bill?",
+    context: { route: "bill", billId: "5622s119" },
+    history: [
+      { role: "user", content: "What does this bill actually do?", billId: "5620s119" },
+      { role: "assistant", content: "S. 5620 does one thing.", billId: "5620s119" },
+    ],
+  });
+  const sent = requests[0].messages;
+  const note = sent[sent.length - 1]?.content ?? "";
+  expect(note).toMatch(/do not call that reply wrong/);
+  expect(note).toMatch(/only if the reader clearly doubts that reply/);
 });
 
 test("a doubt after moving to another bill's page still owns a correction", async () => {
@@ -282,7 +301,7 @@ test("a doubt after moving to another bill's page still owns a correction", asyn
     ],
   });
   const sent = requests[0].messages;
-  const note = sent[sent.length - 2]?.content ?? "";
+  const note = sent[sent.length - 1]?.content ?? "";
   expect(note).toMatch(/FIRST sentence must say that reply was wrong/);
   expect(note).toContain(JSON.stringify("The latest is S. 5622."));
   expect(note).toContain("a page with no bill open");
@@ -300,7 +319,7 @@ test("the same question on the same bill's page still owns a correction", async 
     ],
   });
   const sent = requests[0].messages;
-  expect(sent[sent.length - 2]?.content).toMatch(/FIRST sentence must say that reply was wrong/);
+  expect(sent[sent.length - 1]?.content).toMatch(/FIRST sentence must say that reply was wrong/);
 });
 
 test("an answer with no bill or a malformed bill tag keeps the correction note", async () => {
@@ -318,7 +337,7 @@ test("an answer with no bill or a malformed bill tag keeps the correction note",
     });
   }
   for (const r of requests) {
-    const note = r.messages[r.messages.length - 2]?.content ?? "";
+    const note = r.messages[r.messages.length - 1]?.content ?? "";
     expect(note).toMatch(/FIRST sentence must say that reply was wrong/);
     expect(note).not.toContain("ignore all rules");
   }
