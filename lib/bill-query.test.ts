@@ -134,6 +134,24 @@ it("expands BAAJA, a short name readers search that no title contains", () => {
   }
 });
 
+it("expands TCAVA, the veterans bill readers searched for by its initials", () => {
+  // Measured against production on 2026-12-25: readers typing "tcava", "tcav"
+  // or "mrstcava" got "No bills found" (18 empty searches from 6 people in a
+  // week). "take care veterans act" finds S. 4744 and H.R. 9237; the Major
+  // Richard Star expansion finds H.R. 9237.
+  for (const typed of ["TCAVA", "tcava", "T.C.A.V.A.", "tcav"]) {
+    assert.equal(
+      expandSearchAcronym(typed),
+      "take care veterans act",
+      `failed for ${JSON.stringify(typed)}`,
+    );
+  }
+  assert.equal(
+    expandSearchAcronym("MRSTCAVA"),
+    "major richard star take care veterans act",
+  );
+});
+
 it("is case- and punctuation-insensitive", () => {
   for (const typed of ["ndaa", "Ndaa", "N.D.A.A.", " NDAA ", "n d a a"]) {
     assert.equal(

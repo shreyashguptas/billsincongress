@@ -73,6 +73,13 @@ const ACRONYM_EXPANSIONS: Readonly<Record<string, string>> = {
   vawa: 'violence against women act', //         0 -> 2
   esea: 'elementary and secondary education act', // 0 -> 6
   baaja: 'bipartisan american affordability and jobs act', // 0 -> 2 (2026-11-25)
+  // Take Care of America's Veterans Act (S. 4744) and the Major Richard Star
+  // version (H.R. 9237). The expansion leaves out "of America's" on purpose:
+  // Congress spells it with a curly apostrophe, and the title search needs
+  // every typed word, so the shorter form finds both whichever way it is typed.
+  tcava: 'take care veterans act', //            0 -> 2 (2026-12-25)
+  tcav: 'take care veterans act', //             0 -> 2 (2026-12-25)
+  mrstcava: 'major richard star take care veterans act', // 0 -> 1 (2026-12-25)
 };
 
 /**
