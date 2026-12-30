@@ -759,9 +759,8 @@ Congress), and further down
 sits the "Among its peers" dot field. The page makes **one** Convex call, `bills.getPage`, which
 returns the bill (exactly what `bills.getById` returns, for the share card) together with
 its journey and peers, reading the bill row once. It also returns `related` (up to five
-same-topic bills of the Congress, most recently acted on, for "Keep reading") and `sponsorBills`
-(the sponsor's three newest other bills of the Congress, for the "What next" experiment), both
-short index range reads of `billCards`, the slim copy of each bill (see "Slim copies a bill page
+same-topic bills of the Congress, most recently acted on, for "Keep reading"), a short index
+range read of `billCards`, the slim copy of each bill (see "Slim copies a bill page
 reads" under [Database cost](#database-cost)). They used to be two calls, `getById` and
 `getJourney`, each reading the bill, and the second read every topic row of the Congress to
 use one; see [Database cost](#database-cost). Only a bill Convex says does not exist is a
@@ -1105,6 +1104,8 @@ language in the 30 days before, against ~26,000 by the scraper, and a person pas
 | "What next": four of the sponsor's bills | 3.4 KB (`bills`) | 1.7 KB (`billCards`) |
 | Everything else (the bill, actions, cosponsors, summaries, base rates, text, topic row, subject) | 6.0 KB | 6.0 KB, plus the fill's job row (0.2 KB) |
 | **Per call** | **22.3 KB** | **12.9 KB** |
+
+The "What next" read went with that A/B test on 2026-12-30, so a call now reads about 11.2 KB.
 
 Each copy is written by a trigger (`convex/functions.ts`) in the same transaction as the row it
 copies, through the wrapped `internalMutation` every writer of `bills` and `memberAccounts` uses

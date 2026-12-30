@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy' },
 };
 
-const LAST_UPDATED = 'December 11, 2026';
+const LAST_UPDATED = 'December 30, 2026';
 
 export default function PrivacyPage() {
   return (
@@ -113,9 +113,8 @@ export default function PrivacyPage() {
         <p>
           On bill pages and member pages we record a few clicks by name:
           opening a member&rsquo;s page from a bill, opening one of a
-          member&rsquo;s official accounts or their website, showing
-          all of a bill&rsquo;s cosponsors, and following one of the
-          suggested bills or lists on a bill page. Each records the bill or member
+          member&rsquo;s official accounts or their website, and showing
+          all of a bill&rsquo;s cosponsors. Each records the bill or member
           involved, where on the page you clicked and, for an account,
           which one (X, Facebook, Instagram, YouTube or the member&rsquo;s
           website). They carry nothing else about you.

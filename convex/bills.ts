@@ -281,35 +281,7 @@ async function billJourneyAndPeers(ctx: QueryCtx, bill: Doc<"bills">) {
         .map(relatedRow)
     : [];
 
-  // The sponsor's newest other bills in the same Congress, for the bill page's
-  // "What next" block (an A/B test, flag bill-page-what-next). Newest by
-  // introduced date, which the index orders, so the order is real. Never a
-  // count: one short range read of SPONSOR_BILLS + 1 rows.
-  const sponsorId = bill.sponsorBioguideId;
-  const sponsorBills = sponsorId
-    ? (
-        useCards
-          ? await ctx.db
-              .query("billCards")
-              .withIndex("by_sponsor_congress_and_introduced", (q) =>
-                q.eq("sponsorBioguideId", sponsorId).eq("congress", bill.congress),
-              )
-              .order("desc")
-              .take(SPONSOR_BILLS + 1)
-          : await ctx.db
-              .query("bills")
-              .withIndex("by_sponsorBioguideId_and_congress_and_introducedDate", (q) =>
-                q.eq("sponsorBioguideId", sponsorId).eq("congress", bill.congress),
-              )
-              .order("desc")
-              .take(SPONSOR_BILLS + 1)
-      )
-        .filter((b) => b.billId !== bill.billId)
-        .slice(0, SPONSOR_BILLS)
-        .map(relatedRow)
-    : [];
-
-  return { journey, peers, related, sponsorBills, billUpdatedAt: bill.updatedAt };
+  return { journey, peers, related, billUpdatedAt: bill.updatedAt };
 }
 
 /** Cosponsors a bill page draws with the page; the rest load when a reader asks. */
@@ -392,10 +364,7 @@ export const getCosponsors = query({
 /** How many same-topic bills a bill page links to. */
 const RELATED_BILLS = 5;
 
-/** The sponsor's other bills shown in a bill page's "What next" block. */
-const SPONSOR_BILLS = 3;
-
-/** One row of a bill page's short bill lists ("Keep reading", "What next"), from a bill or its card. */
+/** One row of a bill page's "Keep reading" list, from a bill or its card. */
 function relatedRow(b: Doc<"bills"> | Doc<"billCards">) {
   return {
     billId: b.billId,

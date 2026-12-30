@@ -247,8 +247,10 @@ export default defineSchema({
       filterFields: ["congress", "billType", "progressStage", "sponsorState"],
     }),
 
-  // A bill as a bill page's short lists draw it ("Keep reading", "What next"):
-  // the few fields `relatedRow` shows plus those the two lists are read by.
+  // A bill as a bill page's "Keep reading" list draws it: the few fields
+  // `relatedRow` shows plus those the list is read by. `sponsorBioguideId` and
+  // `introducedDate` fed the "What next" A/B test (ended 2026-12-30, removed);
+  // they stay so the stored cards keep matching this schema without a refill.
   // ~0.4 KB where the bill row is ~0.85 KB, and a bill page read ten bill rows
   // for these lists, so this halves the largest part of every bill-page read
   // (convex/billCards.ts). Kept in step with `bills` by a trigger
@@ -274,12 +276,6 @@ export default defineSchema({
       "congress",
       "policyAreaName",
       "latestActionDate",
-      "billCreationTime",
-    ])
-    .index("by_sponsor_congress_and_introduced", [
-      "sponsorBioguideId",
-      "congress",
-      "introducedDate",
       "billCreationTime",
     ]),
 
