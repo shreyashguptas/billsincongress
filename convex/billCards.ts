@@ -1,11 +1,11 @@
 /**
- * `billCards`: a slim copy of each bill for a bill page's two short lists,
- * "Keep reading" (same topic, latest action first) and "What next" (the
- * sponsor's newest other bills).
+ * `billCards`: a slim copy of each bill for a bill page's "Keep reading" list
+ * (same topic, latest action first).
  *
- * WHY. Those lists read RELATED_BILLS + 1 and SPONSOR_BILLS + 1 whole bill
- * rows, ten of ~0.85 KB, to show seven fields of each: 8.4 KB of the ~22 KB a
- * bill page read (measured over every bill in the production copy, Dec 2026).
+ * WHY. The page's short lists read whole bill rows, ten of ~0.85 KB, to show
+ * seven fields of each: 8.4 KB of the ~22 KB a bill page read (measured over
+ * every bill in the production copy, Dec 2026, when a second list, the "What
+ * next" A/B test, also read them; it ended 2026-12-30).
  * Nearly every bill-page render is a crawler on a bill Convex has not cached,
  * so bytes per read are the bill. A card is ~0.4 KB.
  *

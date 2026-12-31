@@ -60,8 +60,6 @@ import { StageSteps, StageTrack, stageFill } from '@/components/brand/status';
 import { billPageWords, measureTermId, stageTermId, statusCardLine, termHref } from '@/lib/glossary';
 import { STATE_NAMES } from '@/lib/constants/filters';
 import { lastBillsListHref } from '@/lib/bills/last-list';
-import { billHubs } from '@/lib/hubs';
-import { BillWhatNext, useWhatNextArm } from './bill-what-next';
 
 const PARTY_NAMES: Record<string, string> = {
   R: 'Republican',
@@ -124,15 +122,6 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
   // The server, and the first render, link plain /bills; the browser then
   // swaps in the list this tab last had (lib/bills/last-list.ts).
   const allBillsHref = useSyncExternalStore(noSubscribe, lastBillsListHref, () => '/bills');
-
-  // Experiment arm (flag bill-page-what-next): the test arm adds "What next"
-  // after the summary and links the sponsor and topic in the header.
-  const whatNext = useWhatNextArm() === 'test';
-  const sponsorPageHref = extras?.sponsorAccounts ? `/members/${extras.sponsorAccounts.bioguideId}` : null;
-  const policyAreaName = bill.bill_subjects?.policy_area_name || null;
-  const topicHref = policyAreaName
-    ? (billHubs({ billType: bill.bill_type, stage: 0, policyArea: policyAreaName }).find((h) => h.kind === 'topic')?.path ?? null)
-    : null;
 
   const progressStage = bill.progress_stage;
 
@@ -355,21 +344,7 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
               <span className="font-mono text-sm font-medium text-ink tabular">{billLabel}</span>
               <span className="text-sm text-ink-2 tabular">{formatCongressProse(bill.congress)}</span>
               {bill.bill_subjects?.policy_area_name && (
-                whatNext && topicHref ? (
-                  <Link
-                    href={topicHref}
-                    onClick={() =>
-                      analytics.billWhatNextClicked({ from_bill_id: String(bill.id), target: 'header_topic', to_path: topicHref })
-                    }
-                    className="touch-hit focus-ring rounded-sm"
-                  >
-                    <Badge variant="secondary" className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-                      {bill.bill_subjects.policy_area_name}
-                    </Badge>
-                  </Link>
-                ) : (
-                  <Badge variant="secondary">{bill.bill_subjects.policy_area_name}</Badge>
-                )
+                <Badge variant="secondary">{bill.bill_subjects.policy_area_name}</Badge>
               )}
             </div>
 
@@ -400,34 +375,12 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
                       line before it is cut short. */}
                   <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="whitespace-nowrap">Sponsored by</span>
-                    {whatNext && sponsorPageHref ? (
-                      <Link
-                        href={sponsorPageHref}
-                        onClick={() =>
-                          analytics.billWhatNextClicked({
-                            from_bill_id: String(bill.id),
-                            target: 'header_sponsor',
-                            to_path: sponsorPageHref,
-                          })
-                        }
-                        className="group touch-hit focus-ring max-w-full rounded-sm"
-                      >
-                        <PartyTag
-                          name={sponsorName}
-                          party={bill.sponsor_party}
-                          state={bill.sponsor_state}
-                          className="max-w-full"
-                          nameClassName="underline decoration-line-strong underline-offset-4 group-hover:decoration-ink"
-                        />
-                      </Link>
-                    ) : (
-                      <PartyTag
-                        name={sponsorName}
-                        party={bill.sponsor_party}
-                        state={bill.sponsor_state}
-                        className="max-w-full"
-                      />
-                    )}
+                    <PartyTag
+                      name={sponsorName}
+                      party={bill.sponsor_party}
+                      state={bill.sponsor_state}
+                      className="max-w-full"
+                    />
                   </span>
                 </>
               )}
@@ -478,8 +431,8 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
               </div>
             )}
 
-            {/* Experiment arm (flag bill-page-ask-top): the starters, here
-                rather than only at the foot. Nothing in the control arm. */}
+            {/* The starters, here as well as at the foot (won the
+                bill-page-ask-top A/B test, Dec 2026). */}
             <AskBillTop noun={noun} />
           </div>
 
@@ -670,24 +623,6 @@ export default function BillDetails({ bill, extras = null, today }: BillDetailsP
           />
         </div>
       </section>
-
-      {/* Experiment arm (flag bill-page-what-next): where to go next, right
-          after the summary. Nothing in the control arm. */}
-      {whatNext && (
-        <BillWhatNext
-          billId={String(bill.id)}
-          sponsorName={sponsorName}
-          sponsorAllHref={
-            sponsorName
-              ? `/bills?sponsor=${encodeURIComponent(sponsorName).replace(/%20/g, '+')}&congress=${bill.congress}`
-              : null
-          }
-          sponsorBills={extras?.sponsorBills ?? []}
-          policyArea={policyAreaName}
-          topicHref={topicHref}
-          topicBills={extras?.related ?? []}
-        />
-      )}
 
       {/* How it got here: the journey to scale, stage by stage. */}
       {hasJourneySection && (

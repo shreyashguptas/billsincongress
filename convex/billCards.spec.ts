@@ -100,7 +100,6 @@ describe("billCards", () => {
     });
     const before = await t.query(api.bills.getPage, { billId: "1hr119" });
     expect(before!.extras.related.length).toBe(5);
-    expect(before!.extras.sponsorBills.map((b) => b.billId)).toEqual(["6hr119", "5hr119", "4hr119"]);
 
     await t.mutation(internal.billCards.fill, { cursor: null });
     await t.finishAllScheduledFunctions(() => {});
@@ -112,12 +111,13 @@ describe("billCards", () => {
     expect(after).toEqual(before);
 
     // It is the cards being read now: a card that disagreed would show.
+    const first = after!.extras.related[0].billId;
     await t.run(async (ctx) => {
-      const card = (await ctx.db.query("billCards").withIndex("by_billId", (q) => q.eq("billId", "6hr119")).unique())!;
+      const card = (await ctx.db.query("billCards").withIndex("by_billId", (q) => q.eq("billId", first)).unique())!;
       await ctx.db.patch(card._id, { title: "From the card" });
     });
     const fromCards = await t.query(api.bills.getPage, { billId: "1hr119" });
-    expect(fromCards!.extras.sponsorBills[0].title).toBe("From the card");
+    expect(fromCards!.extras.related[0].title).toBe("From the card");
   });
 });
 

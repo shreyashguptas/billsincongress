@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { useAnswers } from '@/components/answers/answer-provider';
 import { Button } from '@/components/ui/button';
@@ -8,8 +7,7 @@ import { analytics } from '@/lib/analytics';
 
 /**
  * The bill page's three starter questions, shared by the closing band and the
- * experiment's top block so both arms of `bill-page-ask-top` ask the same
- * questions. `noun` rather than a hardcoded "bill": on an H.Res. page the
+ * block under In short so both ask the same questions. `noun` rather than a hardcoded "bill": on an H.Res. page the
  * heading above already reads "resolution", and a starter that asks about
  * "this bill" both contradicts it and puts the wrong word into the question
  * the reader sends.
@@ -135,19 +133,14 @@ export function AskSummaryChip({ noun, className }: { noun: string; className?: 
 }
 
 /**
- * The test arm of the bill-page "ask at the top" experiment (flag
- * `bill-page-ask-top`, see `analytics.billAskTopArm`): the closing band's three
- * starters, set under In short so a reader who lands on a bill sees them
- * without scrolling. Renders nothing in the control arm, before the flag
- * arrives, or when it arrives too late to show without moving what the reader
- * is reading. Its own `surface` ("bill_top") so the placements compare.
+ * The closing band's three starters, set under In short so a reader who lands
+ * on a bill sees them without scrolling. Won the `bill-page-ask-top` A/B test
+ * (Dec 2026: 13.6% of readers asked a question against 5.1%) and is shown to
+ * everyone since 2026-12-30. Rendered with the page, so it never moves what a
+ * reader is reading. Its own `surface` ("bill_top") so the placements compare.
  */
 export function AskBillTop({ noun }: { noun: string }) {
   const { ask, busy } = useAnswers();
-  const [arm, setArm] = useState<'test' | 'control' | null>(null);
-  useEffect(() => analytics.billAskTopArm(setArm), []);
-  if (arm !== 'test') return null;
-
   const starters = billStarters(noun);
   return (
     <div className="mt-6 border-t border-line pt-4">
