@@ -968,7 +968,7 @@ Congresses, no member in capitals) stay red; they pass on a simulated copy with 
 | `syncSnapshots` | Audit trail of every sync run; the newest `completed` row is the site's "Updated *n* ago" (see "Sync runs") |
 | `billCosponsors` | One row per (bill, cosponsor): member id, re-cased name, party, state, district, `sponsorshipDate`, `isOriginal`, `withdrawnDate`, and `sortKey` (page order: current before withdrawn, original first, then by date and name). Indexes `by_billId_and_sortKey` (a bill page reads exactly the ten it shows; "Show all" reads the rest in the same order) and `by_bioguideId_and_congress_and_sponsorshipDate` (a member's newest cosponsorships). `bills.cosponsorsFingerprint` is a short hash, not a copy of the list: every read of a bill row pays for it |
 | `memberAccounts` | One row per member (index `by_bioguideId`): name, chamber, state, `inOffice`, official website, and up to four suggested accounts, each with `confirmedAt` once the member's own site links it; plus the last site check, and `overrideFindings` (overrides the file has caught up with or moved past, for `reviewList`). See "Members' official accounts" |
-| `billCards` | A slim copy of each bill for a bill page's two short lists: `billId`, type, label, number, title, stage, latest action and introduced dates, topic, sponsor id, and `billCreationTime` (the bill's own `_creationTime`, the tie-break that keeps a list in the same order as one read from `bills`). Indexes `by_billId`, `by_congress_policy_area_and_latest_action`, `by_sponsor_congress_and_introduced`. Written by a trigger on `bills` (`convex/functions.ts`, `convex/billCards.ts`). See "Slim copies a bill page reads" |
+| `billCards` | A slim copy of each bill for a bill page's "Keep reading" list: `billId`, type, label, number, title, stage, latest action and introduced dates, topic, sponsor id, and `billCreationTime` (the bill's own `_creationTime`, the tie-break that keeps a list in the same order as one read from `bills`). `sponsorBioguideId` and `introducedDate` fed the "What next" A/B test (ended 2026-12-30, removed) and stay only so the stored cards still match the schema. Indexes `by_billId`, `by_congress_policy_area_and_latest_action`. Written by a trigger on `bills` (`convex/functions.ts`, `convex/billCards.ts`). See "Slim copies a bill page reads" |
 | `memberShownAccounts` | What a page shows of each `memberAccounts` row (`shown`: the confirmed accounts and website, or null out of office), index `by_bioguideId`. Written by a trigger on `memberAccounts` (`convex/memberShownAccounts.ts`). See "Slim copies a bill page reads" |
 
 Two design decisions worth knowing:
@@ -1105,7 +1105,8 @@ language in the 30 days before, against ~26,000 by the scraper, and a person pas
 | Everything else (the bill, actions, cosponsors, summaries, base rates, text, topic row, subject) | 6.0 KB | 6.0 KB, plus the fill's job row (0.2 KB) |
 | **Per call** | **22.3 KB** | **12.9 KB** |
 
-The "What next" read went with that A/B test on 2026-12-30, so a call now reads about 11.2 KB.
+The "What next" read went with that A/B test on 2026-12-30. `scripts/truth/bill-page.test.ts`
+measured a call at 10.9 KB against the production copy taken that day.
 
 Each copy is written by a trigger (`convex/functions.ts`) in the same transaction as the row it
 copies, through the wrapped `internalMutation` every writer of `bills` and `memberAccounts` uses
